@@ -1,0 +1,11 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{js,jsx,ts,tsx,json,jsonc,css}"
+      run: bunx biome check {staged_files}
+
+pre-push:
+  commands:
+    quality:
+      run: bun run check && bun run typecheck && bun run test

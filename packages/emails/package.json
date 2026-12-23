@@ -1,0 +1,14 @@
+﻿{
+	"name": "@nachee/emails",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"build": "tsc --noEmit",
+		"typecheck": "tsc --noEmit",
+		"test": "bun -e \"console.log(\u0027No tests yet\u0027)\""
+	}
+}
