@@ -10,7 +10,7 @@
 		"dev": "nest start --watch",
 		"build": "nest build",
 		"typecheck": "tsc --noEmit",
-		"openapi:export": "bun run src/openapi-export.ts",
+		"openapi:export": "nest build && node dist/openapi-export.js",
 		"deploy": "nest deploy",
 		"start": "nest start",
 		"start:dev": "nest start --watch",
