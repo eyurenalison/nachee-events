@@ -1,4 +1,4 @@
-﻿{
+{
 	"name": "@nachee/api-client",
 	"version": "0.0.0",
 	"private": true,
@@ -7,8 +7,16 @@
 		".": "./src/index.ts"
 	},
 	"scripts": {
+		"generate": "openapi-typescript openapi.json -o src/schema.d.ts",
 		"build": "tsc --noEmit",
 		"typecheck": "tsc --noEmit",
-		"test": "bun -e \"console.log(\u0027No tests yet\u0027)\""
+		"test": "bun -e \"console.log('No tests yet')\""
+	},
+	"dependencies": {
+		"openapi-fetch": "0.17.0"
+	},
+	"devDependencies": {
+		"openapi-typescript": "7.13.0",
+		"typescript": "6.0.2"
 	}
 }

@@ -1,0 +1,379 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/v1": {
+      "get": {
+        "operationId": "AppController_getHello",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "App"
+        ]
+      }
+    },
+    "/v1/health/live": {
+      "get": {
+        "description": "Returns HTTP 200 if the NestJS process is alive. Intentionally performs zero database or Redis calls so Neon can scale to zero.",
+        "operationId": "healthLive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API process is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "dbChecked": {
+                      "type": "boolean",
+                      "example": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Process liveness check (zero database wakeup)",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/v1/health/ready": {
+      "get": {
+        "description": "Reports runtime readiness and configuration validity. Use sparingly from external monitors to protect free-tier quotas.",
+        "operationId": "healthReady",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API configuration is ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ready"
+                    },
+                    "environment": {
+                      "type": "string",
+                      "example": "development"
+                    },
+                    "databaseDriver": {
+                      "type": "string",
+                      "example": "local"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Controlled readiness check",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "description": "Returns the authenticated user's profile, server-assigned roles, permissions, MFA status, and active learning session state. Requires an active Better Auth session cookie.",
+        "operationId": "getCurrentUser",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Authenticated user identity"
+          },
+          "401": {
+            "description": "Missing or invalid session (RFC 9457 Problem Details)"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Get current authenticated identity and session status",
+        "tags": [
+          "Identity & Sessions"
+        ]
+      }
+    },
+    "/v1/me/learning-session/claim": {
+      "post": {
+        "description": "Atomically claims the single active learning session for the authenticated learner. Returns 409 Conflict if another unexpired session is active on a different device; caller must then perform a verified transfer.",
+        "operationId": "claimLearningSession",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "browserBindingHash"
+                ],
+                "properties": {
+                  "deviceLabel": {
+                    "type": "string",
+                    "example": "Chrome on Android"
+                  },
+                  "browserBindingHash": {
+                    "type": "string",
+                    "minLength": 16
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Learning session claimed"
+          },
+          "409": {
+            "description": "Competing active learning session exists on another device"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Claim the single active learning session for the current device",
+        "tags": [
+          "Identity & Sessions"
+        ]
+      }
+    },
+    "/v1/me/learning-session/transfer": {
+      "post": {
+        "description": "Verifies the learner's transfer code, rotates session generation, revokes future playback renewals for the previous device, and records an audit entry. Already-issued R2 bearer URLs remain usable until their bounded expiry.",
+        "operationId": "transferLearningSession",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "verificationCode",
+                  "browserBindingHash"
+                ],
+                "properties": {
+                  "verificationCode": {
+                    "type": "string",
+                    "minLength": 6
+                  },
+                  "deviceLabel": {
+                    "type": "string",
+                    "example": "Safari on iOS"
+                  },
+                  "browserBindingHash": {
+                    "type": "string",
+                    "minLength": 16
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session transferred successfully"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Transfer active learning session after verification",
+        "tags": [
+          "Identity & Sessions"
+        ]
+      }
+    },
+    "/v1/me/learning-session": {
+      "delete": {
+        "description": "Revokes the caller's active learning session so another device can claim learning access cleanly.",
+        "operationId": "revokeLearningSession",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Learning session released"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Release the current device's active learning session",
+        "tags": [
+          "Identity & Sessions"
+        ]
+      }
+    },
+    "/v1/admin/roles": {
+      "get": {
+        "description": "Returns all defined Nachee Events RBAC roles, MFA requirements, and permission codes. Requires admin MFA and `admin.roles.read`.",
+        "operationId": "adminListRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Roles and permissions catalog"
+          },
+          "403": {
+            "description": "Missing admin MFA or permission"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List system RBAC roles and permission definitions",
+        "tags": [
+          "Admin — Identity, RBAC & Audit"
+        ]
+      }
+    },
+    "/v1/admin/users": {
+      "get": {
+        "description": "Returns permission-scoped user summaries without sensitive credentials. Requires admin MFA and `admin.users.read`.",
+        "operationId": "adminListUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Paginated users list"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List staff and learner accounts (cursor-paginated)",
+        "tags": [
+          "Admin — Identity, RBAC & Audit"
+        ]
+      }
+    },
+    "/v1/admin/users/{userId}/roles": {
+      "post": {
+        "description": "Assigns a validated RBAC role code to a target user and records an append-only audit entry. Requires admin MFA and `admin.users.write`.",
+        "operationId": "adminAssignUserRole",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "roleCode"
+                ],
+                "properties": {
+                  "roleCode": {
+                    "type": "string",
+                    "enum": [
+                      "super_admin",
+                      "admin",
+                      "content_editor",
+                      "finance_manager",
+                      "support_agent",
+                      "learner",
+                      "customer"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Role assignment recorded"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Assign a role to a user (audited)",
+        "tags": [
+          "Admin — Identity, RBAC & Audit"
+        ]
+      }
+    },
+    "/v1/admin/audit": {
+      "get": {
+        "description": "Returns redacted audit records for security, session transfer, role, and administrative mutations. Requires admin MFA and `admin.audit.read`.",
+        "operationId": "adminListAuditLogs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Audit log entries"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Read append-only operational audit logs",
+        "tags": [
+          "Admin — Identity, RBAC & Audit"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Nachee Events API",
+    "description": "Authoritative REST v1 API for Nachee Events — Public CMS projections, WhatsApp consultations, bookings, special events, cohort learning, private media leases, payments, and administration.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "better-auth.session_token"
+      }
+    },
+    "schemas": {}
+  }
+}

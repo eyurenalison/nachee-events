@@ -1,14 +1,27 @@
-﻿{
+{
 	"name": "@nachee/database",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
 	},
 	"scripts": {
-		"build": "tsc --noEmit",
+		"build": "tsc",
 		"typecheck": "tsc --noEmit",
-		"test": "bun -e \"console.log(\u0027No tests yet\u0027)\""
+		"seed": "bun run src/seed.ts",
+		"test": "bun -e \"console.log('No tests yet')\""
+	},
+	"dependencies": {
+		"@neondatabase/serverless": "1.2.2",
+		"drizzle-orm": "0.45.4",
+		"pg": "8.23.1"
+	},
+	"devDependencies": {
+		"@types/pg": "8.23.1",
+		"drizzle-kit": "0.31.11"
 	}
 }
