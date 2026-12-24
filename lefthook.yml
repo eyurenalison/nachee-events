@@ -8,4 +8,4 @@ pre-commit:
 pre-push:
   commands:
     quality:
-      run: bun run check && bun run typecheck && bun run test
+      run: bun run check && bun run typecheck

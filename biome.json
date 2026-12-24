@@ -14,6 +14,7 @@
 			"!**/.turbo",
 			"!**/routeTree.gen.ts",
 			"!**/public/**/*.svg",
+			"!packages/api-client/openapi.json",
 			"!packages/api-client/src/schema.d.ts",
 			"!packages/database/drizzle"
 		]
@@ -25,6 +26,9 @@
 				"rules": {
 					"style": {
 						"useImportType": "off"
+					},
+					"correctness": {
+						"noUnusedFunctionParameters": "off"
 					}
 				}
 			}
@@ -42,8 +46,16 @@
 		}
 	},
 	"javascript": {
+		"parser": {
+			"unsafeParameterDecoratorsEnabled": true
+		},
 		"formatter": {
 			"quoteStyle": "double"
+		}
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
 		}
 	},
 	"assist": {

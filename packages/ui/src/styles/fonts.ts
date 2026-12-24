@@ -1,0 +1,9 @@
+import "@fontsource/grenze-gotisch/400.css";
+import "@fontsource/grenze-gotisch/600.css";
+import "@fontsource/grenze-gotisch/700.css";
+import "@fontsource/roboto-slab/400.css";
+import "@fontsource/roboto-slab/600.css";
+import "@fontsource/roboto-slab/700.css";
+import "@fontsource/nunito-sans/400.css";
+import "@fontsource/nunito-sans/600.css";
+import "@fontsource/nunito-sans/700.css";
