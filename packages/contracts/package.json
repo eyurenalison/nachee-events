@@ -1,14 +1,20 @@
-﻿{
+{
 	"name": "@nachee/contracts",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
 	},
 	"scripts": {
-		"build": "tsc --noEmit",
+		"build": "tsc",
 		"typecheck": "tsc --noEmit",
-		"test": "bun -e \"console.log(\u0027No tests yet\u0027)\""
+		"test": "bun -e \"console.log('No tests yet')\""
+	},
+	"dependencies": {
+		"zod": "4.6.7"
 	}
 }

@@ -1,0 +1,46 @@
+# Local development & integration test backing services ONLY.
+# Never use local Docker for production media processing or production data.
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: nachee-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nachee
+      POSTGRES_PASSWORD: nachee_dev_password
+      POSTGRES_DB: nachee_events
+    ports:
+      - "5433:5432"
+    volumes:
+      - nachee_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nachee -d nachee_events"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: nachee-redis
+    restart: unless-stopped
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    ports:
+      - "6379:6379"
+    volumes:
+      - nachee_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  nachee_pg_data:
+  nachee_redis_data:

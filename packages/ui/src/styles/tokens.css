@@ -1,0 +1,254 @@
+/* Nachee Events — Boutique Hospitality & Patisserie Design Tokens
+ * Inspired by The Drake (thedrake.ca) + Cédric Grolet (cedric-grolet.com)
+ * Brand Palette: Gallery White, Warm Stone, Deep Plum Purple, Editorial Blush Pink, Matte Charcoal
+ */
+
+:root {
+	/* Architectural Hospitality Surfaces */
+	--surface-paper: #ffffff;
+	--surface-canvas: #f3f1ec;
+	--surface-blush: #fdf2f8;
+	--surface-pink: #f2bdd8;
+	--surface-pink-soft: #f7d9e8;
+	--surface-subtle: #ebe7df;
+	--surface-dark: #1c1c1c;
+
+	/* Brand Purple & Pink Accents */
+	--brand-deep: #3b1554;
+	--brand-primary: #6d28d9;
+	--brand-primary-hover: #5b21b6;
+	--brand-lavender: #ede9fe;
+	--brand-pink-vivid: #db2777;
+
+	/* High-Contrast Editorial Ink (WCAG 2.2 AA >= 4.5:1) */
+	--ink-primary: #140d1b;
+	--ink-secondary: #3f3647;
+	--ink-muted: #655c6e;
+	--ink-on-dark: #ffffff;
+	--ink-on-pink: #140d1b;
+
+	/* Architectural Hairline Borders & Semantic */
+	--border-subtle: #ddd8cf;
+	--border-strong: #140d1b;
+	--status-success: #166534;
+	--status-success-bg: #ecfdf5;
+	--status-warning: #92400e;
+	--status-warning-bg: #fffbeb;
+	--status-danger: #991b1b;
+	--status-danger-bg: #fef2f2;
+
+	/* Architectural Radii */
+	--radius-control: 0.375rem;
+	--radius-card: 0.75rem;
+	--radius-band: 1.5rem;
+
+	/* Approved Brand Typography + Monospace Metadata */
+	--font-display:
+		"Nunito Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+		sans-serif;
+	--font-editorial: "Grenze Gotisch", Georgia, serif;
+	--font-heading: "Roboto Slab", Georgia, serif;
+	--font-sans:
+		"Nunito Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+		sans-serif;
+	--font-mono-meta:
+		ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+		monospace;
+}
+
+@theme inline {
+	--color-canvas: var(--surface-paper);
+	--color-editorial: var(--surface-canvas);
+	--color-blush: var(--surface-blush);
+	--color-pink-brand: var(--surface-pink);
+	--color-pink-soft: var(--surface-pink-soft);
+	--color-pink-vivid: var(--brand-pink-vivid);
+	--color-subtle: var(--surface-subtle);
+	--color-stage: var(--surface-dark);
+	--color-purple-deep: var(--brand-deep);
+	--color-purple-brand: var(--brand-primary);
+	--color-purple-hover: var(--brand-primary-hover);
+	--color-lavender: var(--brand-lavender);
+	--color-ink: var(--ink-primary);
+	--color-ink-secondary: var(--ink-secondary);
+	--color-ink-muted: var(--ink-muted);
+	--color-border-subtle: var(--border-subtle);
+	--color-border-strong: var(--border-strong);
+
+	--font-display: var(--font-display);
+	--font-editorial: var(--font-editorial);
+	--font-heading: var(--font-heading);
+	--font-sans: var(--font-sans);
+
+	--radius-control: var(--radius-control);
+	--radius-card: var(--radius-card);
+	--radius-band: var(--radius-band);
+}
+
+/* Hard typography floor: never shrink root rem below 16px on any viewport */
+html {
+	font-size: 16px;
+	scroll-behavior: smooth;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+}
+
+body {
+	margin: 0;
+	min-height: 100svh;
+	background-color: var(--surface-paper);
+	color: var(--ink-primary);
+	font-family: var(--font-sans);
+	font-size: 1rem;
+	line-height: 1.6;
+	overflow-x: clip;
+}
+
+/* Tight Architectural Editorial Display Scale */
+.text-display-hero {
+	font-family: var(--font-display);
+	font-size: clamp(2.5rem, 5.4vw, 4.75rem);
+	line-height: 1.02;
+	letter-spacing: -0.035em;
+	font-weight: 800;
+}
+
+.text-display-section {
+	font-family: var(--font-display);
+	font-size: clamp(1.875rem, 3.8vw, 3.35rem);
+	line-height: 1.06;
+	letter-spacing: -0.03em;
+	font-weight: 800;
+}
+
+.text-heading-section {
+	font-family: var(--font-display);
+	font-size: clamp(1.375rem, 2.2vw, 1.95rem);
+	line-height: 1.16;
+	letter-spacing: -0.025em;
+	font-weight: 700;
+}
+
+.text-heading-card {
+	font-family: var(--font-display);
+	font-size: clamp(1.125rem, 1.4vw, 1.35rem);
+	line-height: 1.24;
+	letter-spacing: -0.02em;
+	font-weight: 700;
+}
+
+/* Signature uppercase monospace metadata (The Drake hospitality rhythm) */
+.text-mono-meta {
+	font-family: var(--font-mono-meta);
+	font-size: 0.72rem;
+	line-height: 1.3;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	font-weight: 600;
+}
+
+/* Signature giant architectural top-right curve */
+.drake-curve-tr {
+	border-top-right-radius: clamp(6rem, 22vw, 22rem);
+}
+
+/* Signature word-boxed tile heading */
+.drake-word-tile {
+	display: inline-block;
+	border-radius: 0.55rem;
+	background-color: var(--surface-paper);
+	color: var(--ink-primary);
+	padding: 0.08em 0.28em;
+	line-height: 1.05;
+}
+
+/* Subtle slow editorial zoom for hero stills */
+@keyframes nachee-hero-drift {
+	0% {
+		transform: scale(1);
+	}
+	50% {
+		transform: scale(1.045);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+.nachee-hero-motion {
+	animation: nachee-hero-drift 18s ease-in-out infinite;
+}
+
+/* Animated thin progress bar for hero slide tabs */
+@keyframes drake-tab-progress {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+.drake-progress-fill {
+	transform-origin: left center;
+	animation: drake-tab-progress 7s linear forwards;
+}
+
+@layer components {
+	/* Native-like horizontal touch snap carousel for mobile & What's On */
+	.nachee-carousel {
+		display: flex;
+		gap: 1.25rem;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+		padding-bottom: 0.5rem;
+	}
+
+	.nachee-carousel::-webkit-scrollbar {
+		display: none;
+	}
+
+	.nachee-carousel > * {
+		scroll-snap-align: start;
+		flex-shrink: 0;
+	}
+}
+
+/* Safe area helpers */
+.pb-safe {
+	padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+	padding-top: env(safe-area-inset-top);
+}
+
+/* Focus visibility for WCAG 2.2 AA keyboard navigation */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+	outline: 2px solid var(--brand-primary);
+	outline-offset: 2px;
+}
+
+/* Reduced motion preference respected globally */
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	.nachee-hero-motion,
+	.drake-progress-fill {
+		animation: none;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms;
+		animation-iteration-count: 1;
+		transition-duration: 0.01ms;
+		scroll-behavior: auto;
+	}
+}
