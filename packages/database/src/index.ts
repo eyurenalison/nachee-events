@@ -1,3 +1,8 @@
+export { asc, desc, eq, ne, sql } from "drizzle-orm";
 export * from "./client.js";
 export * from "./schema/index.js";
-export { DEFAULT_PERMISSIONS, DEFAULT_ROLES } from "./seed.js";
+export {
+	DEFAULT_PERMISSIONS,
+	DEFAULT_ROLES,
+	DEFAULT_SERVICE_CATEGORIES,
+} from "./seed.js";

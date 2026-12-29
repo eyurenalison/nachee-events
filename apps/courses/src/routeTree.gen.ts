@@ -11,11 +11,15 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
-import { Route as CoursesRouteImport } from './routes/courses'
+import { Route as CoursesRouteRouteImport } from './routes/courses/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as CohortsSlugRouteImport } from './routes/cohorts/$slug'
+import { Route as CoursesIndexRouteImport } from './routes/courses/index'
+import { Route as CoursesSlugRouteImport } from './routes/courses/$slug'
+import { Route as LearnSlugRouteImport } from './routes/learn/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -27,7 +31,7 @@ const SplatRoute = SplatRouteImport.update({
   path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CoursesRoute = CoursesRouteImport.update({
+const CoursesRouteRoute = CoursesRouteRouteImport.update({
   id: '/courses',
   path: '/courses',
   getParentRoute: () => rootRouteImport,
@@ -52,73 +56,117 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CohortsSlugRoute = CohortsSlugRouteImport.update({
+  id: '/cohorts/$slug',
+  path: '/cohorts/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CoursesIndexRoute = CoursesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CoursesRouteRoute,
+} as any)
+const CoursesSlugRoute = CoursesSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => CoursesRouteRoute,
+} as any)
+const LearnSlugRoute = LearnSlugRouteImport.update({
+  id: '/learn/$slug',
+  path: '/learn/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/courses': typeof CoursesRouteRouteWithChildren
   '/$': typeof SplatRoute
-  '/courses': typeof CoursesRoute
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
+  '/cohorts/$slug': typeof CohortsSlugRoute
+  '/courses/$slug': typeof CoursesSlugRoute
+  '/learn/$slug': typeof LearnSlugRoute
+  '/courses/': typeof CoursesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
-  '/courses': typeof CoursesRoute
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
+  '/cohorts/$slug': typeof CohortsSlugRoute
+  '/courses/$slug': typeof CoursesSlugRoute
+  '/learn/$slug': typeof LearnSlugRoute
+  '/courses': typeof CoursesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/courses': typeof CoursesRouteRouteWithChildren
   '/$': typeof SplatRoute
-  '/courses': typeof CoursesRoute
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
+  '/cohorts/$slug': typeof CohortsSlugRoute
+  '/courses/$slug': typeof CoursesSlugRoute
+  '/learn/$slug': typeof LearnSlugRoute
+  '/courses/': typeof CoursesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/$'
     | '/courses'
+    | '/$'
     | '/login'
     | '/notifications'
     | '/profile'
     | '/register'
+    | '/cohorts/$slug'
+    | '/courses/$slug'
+    | '/learn/$slug'
+    | '/courses/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/$'
-    | '/courses'
     | '/login'
     | '/notifications'
     | '/profile'
     | '/register'
+    | '/cohorts/$slug'
+    | '/courses/$slug'
+    | '/learn/$slug'
+    | '/courses'
   id:
     | '__root__'
     | '/'
-    | '/$'
     | '/courses'
+    | '/$'
     | '/login'
     | '/notifications'
     | '/profile'
     | '/register'
+    | '/cohorts/$slug'
+    | '/courses/$slug'
+    | '/learn/$slug'
+    | '/courses/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CoursesRouteRoute: typeof CoursesRouteRouteWithChildren
   SplatRoute: typeof SplatRoute
-  CoursesRoute: typeof CoursesRoute
   LoginRoute: typeof LoginRoute
   NotificationsRoute: typeof NotificationsRoute
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
+  CohortsSlugRoute: typeof CohortsSlugRoute
+  LearnSlugRoute: typeof LearnSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,7 +189,7 @@ declare module '@tanstack/react-router' {
       id: '/courses'
       path: '/courses'
       fullPath: '/courses'
-      preLoaderRoute: typeof CoursesRouteImport
+      preLoaderRoute: typeof CoursesRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -172,17 +220,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cohorts/$slug': {
+      id: '/cohorts/$slug'
+      path: '/cohorts/$slug'
+      fullPath: '/cohorts/$slug'
+      preLoaderRoute: typeof CohortsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/courses/': {
+      id: '/courses/'
+      path: '/'
+      fullPath: '/courses/'
+      preLoaderRoute: typeof CoursesIndexRouteImport
+      parentRoute: typeof CoursesRouteRoute
+    }
+    '/courses/$slug': {
+      id: '/courses/$slug'
+      path: '/$slug'
+      fullPath: '/courses/$slug'
+      preLoaderRoute: typeof CoursesSlugRouteImport
+      parentRoute: typeof CoursesRouteRoute
+    }
+    '/learn/$slug': {
+      id: '/learn/$slug'
+      path: '/learn/$slug'
+      fullPath: '/learn/$slug'
+      preLoaderRoute: typeof LearnSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface CoursesRouteRouteChildren {
+  CoursesSlugRoute: typeof CoursesSlugRoute
+  CoursesIndexRoute: typeof CoursesIndexRoute
+}
+
+const CoursesRouteRouteChildren: CoursesRouteRouteChildren = {
+  CoursesSlugRoute: CoursesSlugRoute,
+  CoursesIndexRoute: CoursesIndexRoute,
+}
+
+const CoursesRouteRouteWithChildren = CoursesRouteRoute._addFileChildren(
+  CoursesRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CoursesRouteRoute: CoursesRouteRouteWithChildren,
   SplatRoute: SplatRoute,
-  CoursesRoute: CoursesRoute,
   LoginRoute: LoginRoute,
   NotificationsRoute: NotificationsRoute,
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
+  CohortsSlugRoute: CohortsSlugRoute,
+  LearnSlugRoute: LearnSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

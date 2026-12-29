@@ -2,9 +2,11 @@ import {
 	Breadcrumbs,
 	EVENT_SERVICE_CATEGORIES,
 	Input,
+	PaginationBar,
 	SERVICE_CATEGORY_GROUPS,
 	type ServiceCategoryGroup,
 	SplitCtaContent,
+	usePagination,
 	WordBoxHeading,
 } from "@nachee/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -29,6 +31,8 @@ function ServicesIndexPage() {
 			return matchesGroup && matchesQuery;
 		});
 	}, [query, selectedGroup]);
+
+	const pagination = usePagination(filtered, 15);
 
 	return (
 		<div className="bg-canvas text-ink">
@@ -88,6 +92,7 @@ function ServicesIndexPage() {
 					<div className="mt-8 flex flex-wrap gap-2">
 						{(["All", ...SERVICE_CATEGORY_GROUPS] as const).map((group) => {
 							const active = selectedGroup === group;
+
 							return (
 								<button
 									key={group}
@@ -110,7 +115,7 @@ function ServicesIndexPage() {
 			{/* Crisp Architectural 15-Category Directory Grid */}
 			<section className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
 				<div className="grid border-l border-t border-border-subtle sm:grid-cols-2 lg:grid-cols-3">
-					{filtered.map((category) => (
+					{pagination.pageItems.map((category) => (
 						<article
 							key={category.id}
 							className="group flex flex-col justify-between border-b border-r border-border-subtle bg-canvas p-7 transition-colors hover:bg-editorial/60"
@@ -151,6 +156,18 @@ function ServicesIndexPage() {
 							</div>
 						</article>
 					))}
+				</div>
+
+				<div className="mt-6 border border-border-subtle">
+					<PaginationBar
+						page={pagination.page}
+						totalItems={pagination.totalItems}
+						pageSize={pagination.pageSize}
+						onPageChange={pagination.setPage}
+						onPageSizeChange={pagination.setPageSize}
+						pageSizeOptions={[6, 9, 15]}
+						itemLabel="categories"
+					/>
 				</div>
 
 				{/* Bottom Editorial CTA Strip */}

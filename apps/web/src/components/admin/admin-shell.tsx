@@ -105,10 +105,17 @@ export const ADMIN_NAV_ITEMS = [
 		group: "Operations",
 	},
 	{
-		label: "Enquiries & Bookings",
+		label: "Enquiries",
 		section: "enquiries",
 		to: "/admin/enquiries",
 		icon: MessageSquare,
+		group: "Operations",
+	},
+	{
+		label: "Quotes & Invoices",
+		section: "bookings",
+		to: "/admin/bookings",
+		icon: Calendar,
 		group: "Operations",
 	},
 	{
@@ -147,6 +154,22 @@ export const ADMIN_NAV_ITEMS = [
 		group: "System",
 	},
 ] as const;
+
+const DEDICATED_ADMIN_ROUTES = new Set<string>([
+	"/admin",
+	"/admin/pages",
+	"/admin/navigation",
+	"/admin/services",
+	"/admin/works",
+	"/admin/faqs",
+	"/admin/enquiries",
+	"/admin/bookings",
+	"/admin/payments",
+	"/admin/events",
+	"/admin/courses",
+	"/admin/enrollments",
+	"/admin/media",
+]);
 
 const NAV_GROUPS = [
 	"Core",
@@ -198,12 +221,12 @@ export function AdminShell({
 							const linkClass =
 								"flex min-h-11 items-center gap-3 px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-white/8 hover:text-white [&.active]:bg-purple-deep [&.active]:text-white [&.active]:font-semibold";
 
-							if (item.section === null) {
+							if (DEDICATED_ADMIN_ROUTES.has(item.to)) {
 								return (
 									<Link
 										key={item.to}
-										to="/admin"
-										activeOptions={{ exact: true }}
+										to={item.to as "/admin"}
+										activeOptions={{ exact: item.to === "/admin" }}
 										onClick={onNavigate}
 										className={linkClass}
 									>
@@ -216,7 +239,7 @@ export function AdminShell({
 								<Link
 									key={item.to}
 									to="/admin/$section"
-									params={{ section: item.section }}
+									params={{ section: item.section ?? "system" }}
 									onClick={onNavigate}
 									className={linkClass}
 								>
@@ -368,12 +391,12 @@ export function AdminShell({
 									value={`${item.label} ${item.group}`}
 									onSelect={() => {
 										setAdminCommandOpen(false);
-										if (item.section === null) {
-											void navigate({ to: "/admin" });
+										if (DEDICATED_ADMIN_ROUTES.has(item.to)) {
+											void navigate({ to: item.to as "/admin" });
 										} else {
 											void navigate({
 												to: "/admin/$section",
-												params: { section: item.section },
+												params: { section: item.section ?? "system" },
 											});
 										}
 									}}
@@ -396,8 +419,9 @@ export function AdminShell({
 					<DialogHeader>
 						<DialogTitle>Public Snapshot &amp; Auth Status</DialogTitle>
 						<DialogDescription>
-							Server RBAC and mandatory admin MFA are live in the API.
-							Event-driven public R2 snapshot publishing wires up in Phase 4.
+							Server RBAC, mandatory admin MFA, and event-driven public
+							projection invalidation (with SHA-256 ETag / 304 support) are
+							active. No background database polling is used.
 						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>

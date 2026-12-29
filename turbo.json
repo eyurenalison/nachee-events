@@ -1,5 +1,12 @@
 {
 	"$schema": "https://turbo.build/schema.json",
+	"globalPassThroughEnv": [
+		"TRANSCODER_CALLBACK_URL",
+		"TRANSCODER_CALLBACK_SECRET",
+		"TRANSCODE_JOB_ID",
+		"TRANSCODE_INPUT_PATH",
+		"TRANSCODE_OUTPUT_DIR"
+	],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],

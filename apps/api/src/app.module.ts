@@ -11,10 +11,17 @@ import { AdminIdentityModule } from "./admin/admin-identity.module.js";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
 import { AuthModule } from "./auth/auth.module.js";
+import { BookingsModule } from "./bookings/bookings.module.js";
+import { CmsModule } from "./cms/cms.module.js";
 import { ProblemDetailsFilter } from "./common/problem-details.filter.js";
 import { RequestIdMiddleware } from "./common/request-id.middleware.js";
 import { TurnstileService } from "./common/turnstile.service.js";
+import { EnquiriesModule } from "./enquiries/enquiries.module.js";
+import { EventsModule } from "./events/events.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { LearningModule } from "./learning/learning.module.js";
+import { MediaModule } from "./media/media.module.js";
+import { PaymentsModule } from "./payments/payments.module.js";
 
 @Module({
 	imports: [
@@ -48,6 +55,13 @@ import { HealthModule } from "./health/health.module.js";
 		HealthModule,
 		AuthModule,
 		AdminIdentityModule,
+		CmsModule,
+		EnquiriesModule,
+		MediaModule,
+		BookingsModule,
+		PaymentsModule,
+		EventsModule,
+		LearningModule,
 	],
 	controllers: [AppController],
 	providers: [

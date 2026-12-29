@@ -3,21 +3,27 @@ import {
 	EVENT_SERVICE_CATEGORIES,
 	type LightboxItem,
 	MediaLightbox,
+	PaginationBar,
 	SplitCtaContent,
 	StaggerGroup,
 	StaggerItem,
+	usePagination,
 	WordBoxHeading,
 } from "@nachee/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowUpRight, ZoomIn } from "lucide-react";
 import { useMemo, useState } from "react";
+import { usePageSeo } from "@/lib/api";
 
 interface WorkShowcase extends LightboxItem {
+	slug: string;
 	categorySlug: string;
 }
 
 const PORTFOLIO_SHOWCASE: readonly WorkShowcase[] = [
 	{
 		id: "w-1",
+		slug: "sunlit-grand-wedding-reception",
 		title: "Sunlit Grand Wedding Reception",
 		category: "Weddings (Traditional & White)",
 		categorySlug: "weddings-traditional-and-white",
@@ -27,6 +33,7 @@ const PORTFOLIO_SHOWCASE: readonly WorkShowcase[] = [
 	},
 	{
 		id: "w-2",
+		slug: "blush-rose-editorial-tablescape",
 		title: "Blush Rose Editorial Tablescape",
 		category: "Weddings (Traditional & White)",
 		categorySlug: "weddings-traditional-and-white",
@@ -36,6 +43,7 @@ const PORTFOLIO_SHOWCASE: readonly WorkShowcase[] = [
 	},
 	{
 		id: "w-3",
+		slug: "sculptural-three-tier-celebration-cake",
 		title: "Sculptural Three-Tier Celebration Cake",
 		category: "Birthday Celebrations",
 		categorySlug: "birthday-celebrations",
@@ -45,6 +53,7 @@ const PORTFOLIO_SHOWCASE: readonly WorkShowcase[] = [
 	},
 	{
 		id: "w-4",
+		slug: "executive-gala-and-product-launch",
 		title: "Executive Gala & Product Launch",
 		category: "Corporate Events",
 		categorySlug: "corporate-events",
@@ -54,6 +63,7 @@ const PORTFOLIO_SHOWCASE: readonly WorkShowcase[] = [
 	},
 	{
 		id: "w-5",
+		slug: "sunlit-studio-cake-and-floral-preparation",
 		title: "Sunlit Studio Cake & Floral Preparation",
 		category: "Bridal & Baby Showers",
 		categorySlug: "bridal-and-baby-showers",
@@ -63,6 +73,7 @@ const PORTFOLIO_SHOWCASE: readonly WorkShowcase[] = [
 	},
 	{
 		id: "w-6",
+		slug: "annual-awards-and-leadership-dinner",
 		title: "Annual Awards & Leadership Dinner",
 		category: "Award Ceremonies",
 		categorySlug: "award-ceremonies",
@@ -73,6 +84,12 @@ const PORTFOLIO_SHOWCASE: readonly WorkShowcase[] = [
 ];
 
 function WorksPage() {
+	usePageSeo({
+		title: "Curated Works | Nachee Events",
+		description:
+			"Explore past event showcases and bespoke celebration cakes across Nachee Events' 15 event categories.",
+		canonicalPath: "/works",
+	});
 	const [activeCategory, setActiveCategory] = useState<string>("all");
 	const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -82,6 +99,8 @@ function WorksPage() {
 			(item) => item.categorySlug === activeCategory,
 		);
 	}, [activeCategory]);
+
+	const pagination = usePagination(filtered, 6);
 
 	return (
 		<div className="bg-canvas text-ink">
@@ -191,8 +210,8 @@ function WorksPage() {
 							No showcases published in this category yet
 						</p>
 						<p className="mt-2 text-sm text-ink-muted">
-							More event photos and video showcases publish directly from the
-							CMS in Phase 4.
+							More event photos and video showcases are published regularly from
+							our studio library.
 						</p>
 						<button
 							type="button"
@@ -203,42 +222,84 @@ function WorksPage() {
 						</button>
 					</div>
 				) : (
-					<StaggerGroup
-						key={activeCategory}
-						className="grid gap-x-5 gap-y-10 md:grid-cols-2 lg:grid-cols-3"
-					>
-						{filtered.map((work, index) => (
-							<StaggerItem key={work.id}>
-								<button
-									type="button"
-									onClick={() => setLightboxIndex(index)}
-									className="group flex w-full flex-col text-left cursor-pointer"
-								>
-									<div className="aspect-4/5 w-full overflow-hidden bg-editorial">
-										{work.imageUrl && (
-											<img
-												src={work.imageUrl}
-												alt={work.title}
-												loading="lazy"
-												className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-104"
-											/>
-										)}
-									</div>
-									<div className="mt-4 space-y-1.5 border-t border-border-subtle pt-4">
-										<p className="text-mono-meta text-ink-muted">
-											{work.category}
-										</p>
-										<h2 className="text-heading-card text-ink transition-colors group-hover:text-purple-brand">
-											{work.title}
-										</h2>
-										<p className="text-sm leading-relaxed text-ink-secondary">
-											{work.caption}
-										</p>
-									</div>
-								</button>
-							</StaggerItem>
-						))}
-					</StaggerGroup>
+					<>
+						<StaggerGroup
+							key={`${activeCategory}-${pagination.page}`}
+							className="grid gap-x-5 gap-y-10 md:grid-cols-2 lg:grid-cols-3"
+						>
+							{pagination.pageItems.map((work, index) => (
+								<StaggerItem key={work.id}>
+									<article className="group flex w-full flex-col text-left">
+										<button
+											type="button"
+											onClick={() =>
+												setLightboxIndex(
+													(pagination.page - 1) * pagination.pageSize + index,
+												)
+											}
+											aria-label={`Zoom ${work.title} in lightbox`}
+											className="relative aspect-4/5 w-full overflow-hidden bg-editorial cursor-pointer"
+										>
+											{work.imageUrl && (
+												<img
+													src={work.imageUrl}
+													alt={work.title}
+													loading="lazy"
+													className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-104"
+												/>
+											)}
+											<span className="text-mono-meta absolute bottom-3 right-3 inline-flex items-center gap-1.5 bg-stage/85 px-2.5 py-1.5 text-white opacity-90 transition-opacity group-hover:opacity-100">
+												<ZoomIn className="size-3.5" aria-hidden="true" />
+												Zoom
+											</span>
+										</button>
+										<div className="mt-4 space-y-1.5 border-t border-border-subtle pt-4">
+											<p className="text-mono-meta text-ink-muted">
+												{work.category}
+											</p>
+											<h2 className="text-heading-card text-ink transition-colors group-hover:text-purple-brand">
+												<Link
+													to="/works/detail/$slug"
+													params={{ slug: work.slug }}
+													className="hover:underline"
+												>
+													{work.title}
+												</Link>
+											</h2>
+											<p className="text-sm leading-relaxed text-ink-secondary">
+												{work.caption}
+											</p>
+											<div className="pt-2">
+												<Link
+													to="/works/detail/$slug"
+													params={{ slug: work.slug }}
+													className="text-mono-meta inline-flex items-center gap-1 text-purple-brand hover:underline"
+												>
+													View Work Details
+													<ArrowUpRight
+														className="size-3.5"
+														aria-hidden="true"
+													/>
+												</Link>
+											</div>
+										</div>
+									</article>
+								</StaggerItem>
+							))}
+						</StaggerGroup>
+
+						<div className="mt-10 border border-border-subtle">
+							<PaginationBar
+								page={pagination.page}
+								totalItems={pagination.totalItems}
+								pageSize={pagination.pageSize}
+								onPageChange={pagination.setPage}
+								onPageSizeChange={pagination.setPageSize}
+								pageSizeOptions={[6, 9, 12]}
+								itemLabel="works"
+							/>
+						</div>
+					</>
 				)}
 
 				<MediaLightbox

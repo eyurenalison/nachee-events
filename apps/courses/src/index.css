@@ -1,3 +1,4 @@
 @import "tailwindcss";
 @import "@nachee/ui/styles.css";
 @source "../../../packages/ui/src";
+@source "../../../packages/video-player/src";
