@@ -1,4 +1,4 @@
-﻿{
+{
 	"name": "@nachee/worker",
 	"version": "0.0.0",
 	"private": true,
@@ -9,6 +9,10 @@
 	"scripts": {
 		"build": "tsc --noEmit",
 		"typecheck": "tsc --noEmit",
-		"test": "bun -e \"console.log(\u0027No tests yet\u0027)\""
+		"test": "bun -e \"console.log('No tests yet')\""
+	},
+	"dependencies": {
+		"bullmq": "6.9.1",
+		"ioredis": "6.2.0"
 	}
 }

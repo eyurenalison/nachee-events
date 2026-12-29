@@ -1,0 +1,89 @@
+import { useEffect } from "react";
+
+export const API_BASE_URL =
+	import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000";
+
+export async function apiFetch<T>(
+	path: string,
+	init?: RequestInit,
+): Promise<T> {
+	const response = await fetch(`${API_BASE_URL}${path}`, {
+		credentials: "include",
+		headers: {
+			"Content-Type": "application/json",
+			...(init?.headers ?? {}),
+		},
+		...init,
+	});
+	if (!response.ok) {
+		const text = await response.text().catch(() => "");
+		throw new Error(text || `API error ${response.status}`);
+	}
+	return (await response.json()) as T;
+}
+
+export interface GuestEnquiryResponse {
+	enquiry: {
+		id: string;
+		fullName: string;
+		categorySlug: string;
+		status: string;
+	};
+	handoff: {
+		contactPhone: string;
+		whatsappVerified: boolean;
+		whatsappUrl: string;
+		automaticSend: false;
+	};
+}
+
+export function buildFallbackWhatsAppUrl(params: {
+	contactPhone: string;
+	fullName: string;
+	categoryName: string;
+	eventDateText?: string;
+}): string {
+	const digits = params.contactPhone.replace(/[^\d]/g, "");
+	const parts = [
+		`Hello Nachee Events, my name is ${params.fullName}.`,
+		`I would like a consultation for ${params.categoryName}.`,
+	];
+	if (params.eventDateText) {
+		parts.push(`Preferred date: ${params.eventDateText}.`);
+	}
+	return `https://wa.me/${digits}?text=${encodeURIComponent(parts.join(" "))}`;
+}
+
+/**
+ * Sets document title, meta description, and canonical URL cleanly per route (P04-T08).
+ */
+export function usePageSeo(options: {
+	title: string;
+	description: string;
+	canonicalPath?: string;
+}) {
+	useEffect(() => {
+		document.title = options.title;
+		let desc = document.querySelector<HTMLMetaElement>(
+			'meta[name="description"]',
+		);
+		if (!desc) {
+			desc = document.createElement("meta");
+			desc.name = "description";
+			document.head.appendChild(desc);
+		}
+		desc.content = options.description;
+
+		if (options.canonicalPath) {
+			let link = document.querySelector<HTMLLinkElement>(
+				'link[rel="canonical"]',
+			);
+			if (!link) {
+				link = document.createElement("link");
+				link.rel = "canonical";
+				document.head.appendChild(link);
+			}
+			link.href = `${window.location.origin}${options.canonicalPath}`;
+		}
+	}, [options.title, options.description, options.canonicalPath]);
+}

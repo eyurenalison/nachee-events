@@ -76,6 +76,7 @@ async function bootstrap() {
 	if (env.NODE_ENV !== "production") {
 		const document = SwaggerModule.createDocument(app, buildOpenApiConfig());
 		SwaggerModule.setup("v1/docs", app, document);
+		SwaggerModule.setup("docs", app, document);
 	}
 
 	const logger = app.get(Logger);

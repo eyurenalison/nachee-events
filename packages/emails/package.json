@@ -1,4 +1,4 @@
-﻿{
+{
 	"name": "@nachee/emails",
 	"version": "0.0.0",
 	"private": true,
@@ -9,6 +9,15 @@
 	"scripts": {
 		"build": "tsc --noEmit",
 		"typecheck": "tsc --noEmit",
-		"test": "bun -e \"console.log(\u0027No tests yet\u0027)\""
+		"test": "bun -e \"console.log('No tests yet')\""
+	},
+	"dependencies": {
+		"@react-email/components": "1.0.12",
+		"@react-email/render": "2.3.2",
+		"react": "19.3.1",
+		"resend": "6.51.2"
+	},
+	"devDependencies": {
+		"@types/react": "19.3.4"
 	}
 }

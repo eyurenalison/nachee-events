@@ -3,9 +3,11 @@ import {
 	EVENT_SERVICE_CATEGORIES,
 	type LightboxItem,
 	MediaLightbox,
+	PaginationBar,
 	SplitCtaContent,
 	StaggerGroup,
 	StaggerItem,
+	usePagination,
 	WordBoxHeading,
 } from "@nachee/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -92,6 +94,8 @@ function GalleryPage() {
 		});
 	}, [activeCategory, mediaType]);
 
+	const pagination = usePagination(filtered, 6);
+
 	return (
 		<div className="bg-canvas text-ink">
 			{/* Compact Architectural Header so visuals sit right above the fold on mobile */}
@@ -175,6 +179,7 @@ function GalleryPage() {
 							).map((tab) => {
 								const Icon = tab.icon;
 								const active = mediaType === tab.id;
+
 								return (
 									<button
 										key={tab.id}
@@ -206,8 +211,8 @@ function GalleryPage() {
 							No media items match this filter yet
 						</p>
 						<p className="mt-2 text-sm text-ink-muted">
-							Event reels and additional category photography publish directly
-							from the CMS Media Library in Phase 4.
+							Event reels and additional category photography are published
+							regularly from our Media Library.
 						</p>
 						<button
 							type="button"
@@ -221,37 +226,55 @@ function GalleryPage() {
 						</button>
 					</div>
 				) : (
-					<StaggerGroup
-						key={`${activeCategory}-${mediaType}`}
-						className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
-					>
-						{filtered.map((item, idx) => (
-							<StaggerItem key={item.id}>
-								<button
-									type="button"
-									onClick={() => setLightboxIndex(idx)}
-									className="group relative aspect-4/5 w-full overflow-hidden bg-editorial text-left cursor-pointer"
-								>
-									{item.imageUrl && (
-										<img
-											src={item.imageUrl}
-											alt={item.title}
-											loading="lazy"
-											className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-										/>
-									)}
-									<div className="absolute inset-x-0 bottom-0 bg-black/55 px-3.5 py-3 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
-										<p className="text-mono-meta text-pink-brand">
-											{item.category}
-										</p>
-										<p className="mt-0.5 truncate text-sm font-semibold">
-											{item.title}
-										</p>
-									</div>
-								</button>
-							</StaggerItem>
-						))}
-					</StaggerGroup>
+					<>
+						<StaggerGroup
+							key={`${activeCategory}-${mediaType}-${pagination.page}`}
+							className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
+						>
+							{pagination.pageItems.map((item, idx) => (
+								<StaggerItem key={item.id}>
+									<button
+										type="button"
+										onClick={() =>
+											setLightboxIndex(
+												(pagination.page - 1) * pagination.pageSize + idx,
+											)
+										}
+										className="group relative aspect-4/5 w-full overflow-hidden bg-editorial text-left cursor-pointer"
+									>
+										{item.imageUrl && (
+											<img
+												src={item.imageUrl}
+												alt={item.title}
+												loading="lazy"
+												className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+											/>
+										)}
+										<div className="absolute inset-x-0 bottom-0 bg-black/55 px-3.5 py-3 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+											<p className="text-mono-meta text-pink-brand">
+												{item.category}
+											</p>
+											<p className="mt-0.5 truncate text-sm font-semibold">
+												{item.title}
+											</p>
+										</div>
+									</button>
+								</StaggerItem>
+							))}
+						</StaggerGroup>
+
+						<div className="mt-10 border border-border-subtle">
+							<PaginationBar
+								page={pagination.page}
+								totalItems={pagination.totalItems}
+								pageSize={pagination.pageSize}
+								onPageChange={pagination.setPage}
+								onPageSizeChange={pagination.setPageSize}
+								pageSizeOptions={[6, 9, 12]}
+								itemLabel="visuals"
+							/>
+						</div>
+					</>
 				)}
 
 				<MediaLightbox

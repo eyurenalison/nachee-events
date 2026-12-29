@@ -8,6 +8,41 @@
       "when": 1798051546821,
       "tag": "0000_cheerful_ultron",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798132775975,
+      "tag": "0001_last_greymalkin",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798134268863,
+      "tag": "0002_yellow_fat_cobra",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798540844279,
+      "tag": "0003_previous_chameleon",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798546789595,
+      "tag": "0004_fast_arclight",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798548769480,
+      "tag": "0005_wise_betty_brant",
+      "breakpoints": true
     }
   ]
 }

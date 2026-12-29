@@ -12,6 +12,7 @@
 	},
 	"dependencies": {
 		"@nachee/ui": "workspace:*",
+		"@nachee/video-player": "workspace:*",
 		"@hookform/resolvers": "7.0.26",
 		"@tanstack/react-query": "5.108.9",
 		"@tanstack/react-router": "1.172.0",
