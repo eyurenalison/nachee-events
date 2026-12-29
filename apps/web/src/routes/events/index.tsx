@@ -1,56 +1,49 @@
-import { Breadcrumbs, SplitCtaContent, WordBoxHeading } from "@nachee/ui";
+import {
+	Breadcrumbs,
+	PaginationBar,
+	SplitCtaContent,
+	usePagination,
+	WordBoxHeading,
+} from "@nachee/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+	ArrowUpRight,
+	Calendar,
+	MapPin,
+	MessageCircle,
+	Users,
+} from "lucide-react";
 import { useMemo, useState } from "react";
+import { formatMinorCurrency } from "@/components/checkout/checkout-flow";
+import { usePageSeo } from "@/lib/api";
+import { useEventsStore } from "@/stores/events-store";
 
-type EventMode = "All" | "Physical" | "Virtual" | "Hybrid";
+function EventsIndexPage() {
+	const events = useEventsStore((s) => s.events);
+	const [timeframe, setTimeframe] = useState<"upcoming" | "past">("upcoming");
+	const [modeFilter, setModeFilter] = useState<string>("all");
 
-const UPCOMING_EVENTS = [
-	{
-		id: "evt-1",
-		title: "Modern Event Styling & Vendor Mastery Workshop",
-		mode: "Physical" as const,
-		tags: ["PHYSICAL", "WORKSHOP"],
-		pricing: "Paid Registration",
-		location: "Lagos Studio (Confirmed upon registration)",
-		image: "/images/story-wedding.jpg",
-		summary:
-			"Hands-on tablescape composition, vendor coordination, and live run-of-show walkthrough.",
-	},
-	{
-		id: "evt-2",
-		title: "Foundations of Luxury Celebration Cake Design",
-		mode: "Hybrid" as const,
-		tags: ["HYBRID", "BAKING"],
-		pricing: "Free / Open Session",
-		location: "In-Person + Private Virtual Link",
-		image: "/images/editorial-cake-bright.jpg",
-		summary:
-			"Live demonstration on clean structural stacking, smooth matte finishes, and floral balance.",
-	},
-	{
-		id: "evt-3",
-		title: "Corporate Event Operations & Client Pitch Clinic",
-		mode: "Virtual" as const,
-		tags: ["VIRTUAL", "CLINIC"],
-		pricing: "Free Registration",
-		location: "Private Virtual Access Link",
-		image: "/images/story-corporate.jpg",
-		summary:
-			"Practical Q&A on scoping corporate proposals, budgeting, and seamless event-day checklists.",
-	},
-] as const;
+	usePageSeo({
+		title: "Special Events & Trainings | Nachee Events",
+		description:
+			"Register for upcoming Nachee Events workshops, baking masterclasses, and live showcases — no account required.",
+		canonicalPath: "/events",
+	});
 
-function EventsPublicPage() {
-	const [modeFilter, setModeFilter] = useState<EventMode>("All");
+	const published = useMemo(() => {
+		return events.filter((e) => {
+			if (e.status !== "published") return false;
+			const matchesTime = timeframe === "past" ? Boolean(e.isPast) : !e.isPast;
+			const matchesMode = modeFilter === "all" || e.mode === modeFilter;
+			return matchesTime && matchesMode;
+		});
+	}, [events, timeframe, modeFilter]);
 
-	const filtered = useMemo(() => {
-		if (modeFilter === "All") return UPCOMING_EVENTS;
-		return UPCOMING_EVENTS.filter((e) => e.mode === modeFilter);
-	}, [modeFilter]);
+	const pagination = usePagination(published, 6);
 
 	return (
 		<div className="bg-canvas text-ink">
-			<section className="border-b border-border-subtle bg-editorial px-4 pb-12 pt-10 sm:px-6 lg:px-8 lg:pb-16 lg:pt-14">
+			<section className="border-b border-border-subtle bg-editorial px-4 pb-10 pt-8 sm:px-6 lg:px-8 lg:pb-14 lg:pt-12">
 				<div className="mx-auto max-w-[1440px]">
 					<Breadcrumbs
 						items={[
@@ -69,98 +62,213 @@ function EventsPublicPage() {
 						]}
 					/>
 
-					<div className="mt-8 max-w-3xl space-y-4">
-						<p className="text-mono-meta text-purple-brand">
-							Special Events &amp; Trainings • Guest Registration
-						</p>
-						<WordBoxHeading
-							as="h1"
-							words={["What's", "On", "at Nachee"]}
-							className="text-display-section"
-						/>
-						<p className="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-							Register directly as a guest — no account required. Free events
-							confirm immediately; paid events reserve your seat and confirm
-							upon verified payment.
-						</p>
+					<div className="mt-6 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+						<div className="max-w-3xl space-y-3">
+							<p className="text-mono-meta text-purple-brand">
+								Workshops • Masterclasses • Live Showcases
+							</p>
+							<WordBoxHeading
+								as="h1"
+								words={["Special", "Events", "& Trainings"]}
+								className="text-display-section"
+							/>
+							<p className="max-w-2xl text-base leading-relaxed text-ink-secondary">
+								Register directly for upcoming free and paid studio sessions —
+								no account needed. Looking to hire us for your own celebration?
+								Visit{" "}
+								<Link
+									to="/services"
+									className="font-semibold text-purple-brand underline"
+								>
+									Services
+								</Link>{" "}
+								or{" "}
+								<Link
+									to="/consult"
+									className="font-semibold text-purple-brand underline"
+								>
+									Book a Consultation
+								</Link>
+								.
+							</p>
+						</div>
+
+						<div className="flex flex-wrap gap-2">
+							{(["upcoming", "past"] as const).map((tf) => (
+								<button
+									key={tf}
+									type="button"
+									onClick={() => {
+										setTimeframe(tf);
+										pagination.setPage(1);
+									}}
+									className={`text-mono-meta min-h-11 border px-4 uppercase cursor-pointer ${
+										timeframe === tf
+											? "border-purple-deep bg-purple-deep text-white"
+											: "border-ink bg-canvas text-ink hover:bg-blush"
+									}`}
+								>
+									{tf}
+								</button>
+							))}
+						</div>
 					</div>
 
-					{/* Architectural 1px-Bordered Mode Filter Bar */}
-					<div className="mt-8 flex flex-wrap gap-2">
-						{(["All", "Physical", "Virtual", "Hybrid"] as const).map((mode) => (
+					{/* Mode Filter Bar */}
+					<div className="mt-6 flex flex-wrap gap-2">
+						{(
+							[
+								{ id: "all", label: "All Modes" },
+								{ id: "in_person", label: "In-Person" },
+								{ id: "virtual", label: "Virtual" },
+								{ id: "hybrid", label: "Hybrid" },
+							] as const
+						).map((m) => (
 							<button
-								key={mode}
+								key={m.id}
 								type="button"
-								onClick={() => setModeFilter(mode)}
-								className={`text-mono-meta min-h-11 border px-4 py-2 transition-colors cursor-pointer ${
-									modeFilter === mode
+								onClick={() => {
+									setModeFilter(m.id);
+									pagination.setPage(1);
+								}}
+								className={`text-mono-meta min-h-10 border px-3.5 text-xs cursor-pointer ${
+									modeFilter === m.id
 										? "border-purple-deep bg-purple-deep text-white"
-										: "border-ink bg-canvas text-ink hover:bg-blush"
+										: "border-border-subtle bg-canvas text-ink hover:border-ink"
 								}`}
 							>
-								{mode}
+								{m.label}
 							</button>
 						))}
 					</div>
 				</div>
 			</section>
 
-			{/* What's On Editorial Cards (The Drake Metadata Split Pattern) */}
-			<section className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-				<div className="grid gap-10 lg:grid-cols-3">
-					{filtered.map((event) => (
-						<article
-							key={event.id}
-							className="flex flex-col justify-between border-b border-border-subtle pb-8"
-						>
-							<div>
-								<div className="relative aspect-16/10 w-full overflow-hidden bg-editorial">
-									<img
-										src={event.image}
-										alt={event.title}
-										loading="lazy"
-										className="h-full w-full object-cover"
-									/>
-									<div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-										{event.tags.map((tag) => (
-											<span
-												key={tag}
-												className="text-mono-meta bg-canvas px-2.5 py-1 text-ink"
-											>
-												{tag}
+			<section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+				{pagination.pageItems.length === 0 ? (
+					<div className="border border-border-subtle bg-editorial p-10 text-center">
+						<p className="text-heading-card text-ink">
+							No {timeframe} events match this filter
+						</p>
+						<p className="mt-2 text-sm text-ink-muted">
+							Check back soon or reach out for private studio workshops.
+						</p>
+						<div className="mt-5 flex justify-center">
+							<Link to="/consult" className="group">
+								<SplitCtaContent label="Enquire About Trainings" tone="dark" />
+							</Link>
+						</div>
+					</div>
+				) : (
+					<>
+						<div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+							{pagination.pageItems.map((evt) => {
+								const seatsLeft = Math.max(0, evt.capacity - evt.seatsReserved);
+								const waUrl = `https://wa.me/234185238828?text=${encodeURIComponent(
+									`Hello Nachee Events, I have a question about the upcoming event: ${evt.title}.`,
+								)}`;
+
+								return (
+									<article
+										key={evt.id}
+										className="flex flex-col border border-border-subtle bg-canvas"
+									>
+										<div className="relative aspect-16/10 overflow-hidden bg-editorial">
+											<img
+												src={evt.coverImageUrl}
+												alt={evt.title}
+												loading="lazy"
+												className="h-full w-full object-cover"
+											/>
+											<span className="text-mono-meta absolute left-3 top-3 bg-purple-deep px-2.5 py-1 text-white">
+												{evt.isFree
+													? "FREE"
+													: formatMinorCurrency(evt.priceMinor, evt.currency)}
 											</span>
-										))}
-									</div>
-								</div>
+											<span className="text-mono-meta absolute right-3 top-3 bg-canvas/95 px-2.5 py-1 text-ink">
+												{evt.mode.replace("_", " ")}
+											</span>
+										</div>
 
-								<h2 className="text-heading-card mt-5 text-ink">
-									{event.title}
-								</h2>
+										<div className="flex flex-1 flex-col justify-between p-5">
+											<div className="space-y-2.5">
+												<p className="text-mono-meta text-purple-brand">
+													{evt.category}
+												</p>
+												<h2 className="text-heading-card text-ink">
+													<Link
+														to="/events/$slug"
+														params={{ slug: evt.slug }}
+														className="hover:text-purple-brand hover:underline"
+													>
+														{evt.title}
+													</Link>
+												</h2>
+												<p className="line-clamp-2 text-sm text-ink-secondary">
+													{evt.summary}
+												</p>
 
-								<div className="mt-4 grid grid-cols-12 gap-3 border-t border-border-subtle pt-4">
-									<div className="text-mono-meta col-span-5 space-y-1.5 text-ink-muted">
-										<p className="text-purple-deep">{event.pricing}</p>
-										<p>{event.location}</p>
-									</div>
-									<p className="col-span-7 text-sm leading-relaxed text-ink-secondary">
-										{event.summary}
-									</p>
-								</div>
-							</div>
+												<div className="space-y-1.5 pt-2 text-xs text-ink-muted">
+													<p className="flex items-center gap-2">
+														<Calendar className="size-3.5 text-purple-brand" />
+														{evt.eventDateLabel}
+													</p>
+													<p className="flex items-center gap-2">
+														<MapPin className="size-3.5 text-purple-brand" />
+														{evt.venueLocation}
+													</p>
+													<p className="flex items-center gap-2">
+														<Users className="size-3.5 text-purple-brand" />
+														{seatsLeft} of {evt.capacity} seats remaining
+													</p>
+												</div>
+											</div>
 
-							<div className="mt-7">
-								<Link to="/consult" className="group inline-flex">
-									<SplitCtaContent label="Enquire" tone="dark" />
-								</Link>
-							</div>
-						</article>
-					))}
-				</div>
+											<div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-4">
+												<Link
+													to="/events/$slug"
+													params={{ slug: evt.slug }}
+													className="text-mono-meta inline-flex min-h-10 items-center gap-1.5 bg-purple-deep px-4 text-white hover:bg-ink"
+												>
+													<span>
+														{evt.isFree ? "Register Free" : "Register Now"}
+													</span>
+													<ArrowUpRight className="size-3.5" />
+												</Link>
+
+												<a
+													href={waUrl}
+													target="_blank"
+													rel="noopener noreferrer"
+													className="text-mono-meta inline-flex min-h-10 items-center gap-1 text-purple-brand hover:underline"
+												>
+													<MessageCircle className="size-3.5" />
+													<span>Enquire</span>
+												</a>
+											</div>
+										</div>
+									</article>
+								);
+							})}
+						</div>
+
+						<div className="mt-10 border border-border-subtle">
+							<PaginationBar
+								page={pagination.page}
+								totalItems={pagination.totalItems}
+								pageSize={pagination.pageSize}
+								onPageChange={pagination.setPage}
+								onPageSizeChange={pagination.setPageSize}
+								itemLabel="events"
+							/>
+						</div>
+					</>
+				)}
 			</section>
 		</div>
 	);
 }
 
 export const Route = createFileRoute("/events/")({
-	component: EventsPublicPage,
+	component: EventsIndexPage,
 });

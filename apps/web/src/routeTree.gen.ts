@@ -18,14 +18,31 @@ import { Route as FaqsRouteImport } from './routes/faqs'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminSectionRouteImport } from './routes/admin/$section'
+import { Route as AdminBookingsRouteImport } from './routes/admin/bookings'
+import { Route as AdminCoursesRouteImport } from './routes/admin/courses'
+import { Route as AdminEnquiriesRouteImport } from './routes/admin/enquiries'
+import { Route as AdminEnrollmentsRouteImport } from './routes/admin/enrollments'
+import { Route as AdminEventsRouteImport } from './routes/admin/events'
+import { Route as AdminFaqsRouteImport } from './routes/admin/faqs'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as AdminMediaRouteImport } from './routes/admin/media'
+import { Route as AdminNavigationRouteImport } from './routes/admin/navigation'
+import { Route as AdminPagesRouteImport } from './routes/admin/pages'
+import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
+import { Route as AdminServicesRouteImport } from './routes/admin/services'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as AdminWorksRouteImport } from './routes/admin/works'
+import { Route as BookingsTokenRouteImport } from './routes/bookings/$token'
+import { Route as CheckoutStatusRouteImport } from './routes/checkout/status'
 import { Route as CoursesIndexRouteImport } from './routes/courses/index'
+import { Route as CoursesSlugRouteImport } from './routes/courses/$slug'
 import { Route as EventsIndexRouteImport } from './routes/events/index'
+import { Route as EventsSlugRouteImport } from './routes/events/$slug'
 import { Route as LegalSlugRouteImport } from './routes/legal/$slug'
 import { Route as ServicesIndexRouteImport } from './routes/services/index'
 import { Route as ServicesCategorySlugRouteImport } from './routes/services/$categorySlug'
 import { Route as WorksIndexRouteImport } from './routes/works/index'
+import { Route as WorksDetailSlugRouteImport } from './routes/works/detail/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -72,9 +89,64 @@ const AdminSectionRoute = AdminSectionRouteImport.update({
   path: '/$section',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminBookingsRoute = AdminBookingsRouteImport.update({
+  id: '/bookings',
+  path: '/bookings',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCoursesRoute = AdminCoursesRouteImport.update({
+  id: '/courses',
+  path: '/courses',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminEnquiriesRoute = AdminEnquiriesRouteImport.update({
+  id: '/enquiries',
+  path: '/enquiries',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminEnrollmentsRoute = AdminEnrollmentsRouteImport.update({
+  id: '/enrollments',
+  path: '/enrollments',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminEventsRoute = AdminEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminFaqsRoute = AdminFaqsRouteImport.update({
+  id: '/faqs',
+  path: '/faqs',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminMediaRoute = AdminMediaRouteImport.update({
+  id: '/media',
+  path: '/media',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminNavigationRoute = AdminNavigationRouteImport.update({
+  id: '/navigation',
+  path: '/navigation',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPagesRoute = AdminPagesRouteImport.update({
+  id: '/pages',
+  path: '/pages',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminServicesRoute = AdminServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
@@ -82,14 +154,39 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminWorksRoute = AdminWorksRouteImport.update({
+  id: '/works',
+  path: '/works',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const BookingsTokenRoute = BookingsTokenRouteImport.update({
+  id: '/bookings/$token',
+  path: '/bookings/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutStatusRoute = CheckoutStatusRouteImport.update({
+  id: '/checkout/status',
+  path: '/checkout/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CoursesIndexRoute = CoursesIndexRouteImport.update({
   id: '/courses/',
   path: '/courses/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CoursesSlugRoute = CoursesSlugRouteImport.update({
+  id: '/courses/$slug',
+  path: '/courses/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EventsIndexRoute = EventsIndexRouteImport.update({
   id: '/events/',
   path: '/events/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsSlugRoute = EventsSlugRouteImport.update({
+  id: '/events/$slug',
+  path: '/events/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalSlugRoute = LegalSlugRouteImport.update({
@@ -112,6 +209,11 @@ const WorksIndexRoute = WorksIndexRouteImport.update({
   path: '/works/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorksDetailSlugRoute = WorksDetailSlugRouteImport.update({
+  id: '/works/detail/$slug',
+  path: '/works/detail/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -122,8 +224,24 @@ export interface FileRoutesByFullPath {
   '/faqs': typeof FaqsRoute
   '/gallery': typeof GalleryRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/courses': typeof AdminCoursesRoute
+  '/admin/enquiries': typeof AdminEnquiriesRoute
+  '/admin/enrollments': typeof AdminEnrollmentsRoute
+  '/admin/events': typeof AdminEventsRoute
+  '/admin/faqs': typeof AdminFaqsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/media': typeof AdminMediaRoute
+  '/admin/navigation': typeof AdminNavigationRoute
+  '/admin/pages': typeof AdminPagesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/services': typeof AdminServicesRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/works': typeof AdminWorksRoute
+  '/bookings/$token': typeof BookingsTokenRoute
+  '/checkout/status': typeof CheckoutStatusRoute
+  '/courses/$slug': typeof CoursesSlugRoute
+  '/events/$slug': typeof EventsSlugRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/services/$categorySlug': typeof ServicesCategorySlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -131,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/events/': typeof EventsIndexRoute
   '/services/': typeof ServicesIndexRoute
   '/works/': typeof WorksIndexRoute
+  '/works/detail/$slug': typeof WorksDetailSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -140,8 +259,24 @@ export interface FileRoutesByTo {
   '/faqs': typeof FaqsRoute
   '/gallery': typeof GalleryRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/courses': typeof AdminCoursesRoute
+  '/admin/enquiries': typeof AdminEnquiriesRoute
+  '/admin/enrollments': typeof AdminEnrollmentsRoute
+  '/admin/events': typeof AdminEventsRoute
+  '/admin/faqs': typeof AdminFaqsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/media': typeof AdminMediaRoute
+  '/admin/navigation': typeof AdminNavigationRoute
+  '/admin/pages': typeof AdminPagesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/services': typeof AdminServicesRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/works': typeof AdminWorksRoute
+  '/bookings/$token': typeof BookingsTokenRoute
+  '/checkout/status': typeof CheckoutStatusRoute
+  '/courses/$slug': typeof CoursesSlugRoute
+  '/events/$slug': typeof EventsSlugRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/services/$categorySlug': typeof ServicesCategorySlugRoute
   '/admin': typeof AdminIndexRoute
@@ -149,6 +284,7 @@ export interface FileRoutesByTo {
   '/events': typeof EventsIndexRoute
   '/services': typeof ServicesIndexRoute
   '/works': typeof WorksIndexRoute
+  '/works/detail/$slug': typeof WorksDetailSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,8 +296,24 @@ export interface FileRoutesById {
   '/faqs': typeof FaqsRoute
   '/gallery': typeof GalleryRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/courses': typeof AdminCoursesRoute
+  '/admin/enquiries': typeof AdminEnquiriesRoute
+  '/admin/enrollments': typeof AdminEnrollmentsRoute
+  '/admin/events': typeof AdminEventsRoute
+  '/admin/faqs': typeof AdminFaqsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/media': typeof AdminMediaRoute
+  '/admin/navigation': typeof AdminNavigationRoute
+  '/admin/pages': typeof AdminPagesRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/services': typeof AdminServicesRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/works': typeof AdminWorksRoute
+  '/bookings/$token': typeof BookingsTokenRoute
+  '/checkout/status': typeof CheckoutStatusRoute
+  '/courses/$slug': typeof CoursesSlugRoute
+  '/events/$slug': typeof EventsSlugRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/services/$categorySlug': typeof ServicesCategorySlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -169,6 +321,7 @@ export interface FileRoutesById {
   '/events/': typeof EventsIndexRoute
   '/services/': typeof ServicesIndexRoute
   '/works/': typeof WorksIndexRoute
+  '/works/detail/$slug': typeof WorksDetailSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -181,8 +334,24 @@ export interface FileRouteTypes {
     | '/faqs'
     | '/gallery'
     | '/admin/$section'
+    | '/admin/bookings'
+    | '/admin/courses'
+    | '/admin/enquiries'
+    | '/admin/enrollments'
+    | '/admin/events'
+    | '/admin/faqs'
     | '/admin/login'
+    | '/admin/media'
+    | '/admin/navigation'
+    | '/admin/pages'
+    | '/admin/payments'
+    | '/admin/services'
     | '/admin/users'
+    | '/admin/works'
+    | '/bookings/$token'
+    | '/checkout/status'
+    | '/courses/$slug'
+    | '/events/$slug'
     | '/legal/$slug'
     | '/services/$categorySlug'
     | '/admin/'
@@ -190,6 +359,7 @@ export interface FileRouteTypes {
     | '/events/'
     | '/services/'
     | '/works/'
+    | '/works/detail/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -199,8 +369,24 @@ export interface FileRouteTypes {
     | '/faqs'
     | '/gallery'
     | '/admin/$section'
+    | '/admin/bookings'
+    | '/admin/courses'
+    | '/admin/enquiries'
+    | '/admin/enrollments'
+    | '/admin/events'
+    | '/admin/faqs'
     | '/admin/login'
+    | '/admin/media'
+    | '/admin/navigation'
+    | '/admin/pages'
+    | '/admin/payments'
+    | '/admin/services'
     | '/admin/users'
+    | '/admin/works'
+    | '/bookings/$token'
+    | '/checkout/status'
+    | '/courses/$slug'
+    | '/events/$slug'
     | '/legal/$slug'
     | '/services/$categorySlug'
     | '/admin'
@@ -208,6 +394,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/services'
     | '/works'
+    | '/works/detail/$slug'
   id:
     | '__root__'
     | '/'
@@ -218,8 +405,24 @@ export interface FileRouteTypes {
     | '/faqs'
     | '/gallery'
     | '/admin/$section'
+    | '/admin/bookings'
+    | '/admin/courses'
+    | '/admin/enquiries'
+    | '/admin/enrollments'
+    | '/admin/events'
+    | '/admin/faqs'
     | '/admin/login'
+    | '/admin/media'
+    | '/admin/navigation'
+    | '/admin/pages'
+    | '/admin/payments'
+    | '/admin/services'
     | '/admin/users'
+    | '/admin/works'
+    | '/bookings/$token'
+    | '/checkout/status'
+    | '/courses/$slug'
+    | '/events/$slug'
     | '/legal/$slug'
     | '/services/$categorySlug'
     | '/admin/'
@@ -227,6 +430,7 @@ export interface FileRouteTypes {
     | '/events/'
     | '/services/'
     | '/works/'
+    | '/works/detail/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -237,12 +441,17 @@ export interface RootRouteChildren {
   ConsultRoute: typeof ConsultRoute
   FaqsRoute: typeof FaqsRoute
   GalleryRoute: typeof GalleryRoute
+  BookingsTokenRoute: typeof BookingsTokenRoute
+  CheckoutStatusRoute: typeof CheckoutStatusRoute
+  CoursesSlugRoute: typeof CoursesSlugRoute
+  EventsSlugRoute: typeof EventsSlugRoute
   LegalSlugRoute: typeof LegalSlugRoute
   ServicesCategorySlugRoute: typeof ServicesCategorySlugRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
   EventsIndexRoute: typeof EventsIndexRoute
   ServicesIndexRoute: typeof ServicesIndexRoute
   WorksIndexRoute: typeof WorksIndexRoute
+  WorksDetailSlugRoute: typeof WorksDetailSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -310,11 +519,88 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSectionRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/bookings': {
+      id: '/admin/bookings'
+      path: '/bookings'
+      fullPath: '/admin/bookings'
+      preLoaderRoute: typeof AdminBookingsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/courses': {
+      id: '/admin/courses'
+      path: '/courses'
+      fullPath: '/admin/courses'
+      preLoaderRoute: typeof AdminCoursesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/enquiries': {
+      id: '/admin/enquiries'
+      path: '/enquiries'
+      fullPath: '/admin/enquiries'
+      preLoaderRoute: typeof AdminEnquiriesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/enrollments': {
+      id: '/admin/enrollments'
+      path: '/enrollments'
+      fullPath: '/admin/enrollments'
+      preLoaderRoute: typeof AdminEnrollmentsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/events': {
+      id: '/admin/events'
+      path: '/events'
+      fullPath: '/admin/events'
+      preLoaderRoute: typeof AdminEventsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/faqs': {
+      id: '/admin/faqs'
+      path: '/faqs'
+      fullPath: '/admin/faqs'
+      preLoaderRoute: typeof AdminFaqsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/login': {
       id: '/admin/login'
       path: '/login'
       fullPath: '/admin/login'
       preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/media': {
+      id: '/admin/media'
+      path: '/media'
+      fullPath: '/admin/media'
+      preLoaderRoute: typeof AdminMediaRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/navigation': {
+      id: '/admin/navigation'
+      path: '/navigation'
+      fullPath: '/admin/navigation'
+      preLoaderRoute: typeof AdminNavigationRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/pages': {
+      id: '/admin/pages'
+      path: '/pages'
+      fullPath: '/admin/pages'
+      preLoaderRoute: typeof AdminPagesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/services': {
+      id: '/admin/services'
+      path: '/services'
+      fullPath: '/admin/services'
+      preLoaderRoute: typeof AdminServicesRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/users': {
@@ -324,6 +610,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/works': {
+      id: '/admin/works'
+      path: '/works'
+      fullPath: '/admin/works'
+      preLoaderRoute: typeof AdminWorksRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/bookings/$token': {
+      id: '/bookings/$token'
+      path: '/bookings/$token'
+      fullPath: '/bookings/$token'
+      preLoaderRoute: typeof BookingsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout/status': {
+      id: '/checkout/status'
+      path: '/checkout/status'
+      fullPath: '/checkout/status'
+      preLoaderRoute: typeof CheckoutStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/courses/': {
       id: '/courses/'
       path: '/courses'
@@ -331,11 +638,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoursesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/courses/$slug': {
+      id: '/courses/$slug'
+      path: '/courses/$slug'
+      fullPath: '/courses/$slug'
+      preLoaderRoute: typeof CoursesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/events/': {
       id: '/events/'
       path: '/events'
       fullPath: '/events/'
       preLoaderRoute: typeof EventsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/$slug': {
+      id: '/events/$slug'
+      path: '/events/$slug'
+      fullPath: '/events/$slug'
+      preLoaderRoute: typeof EventsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal/$slug': {
@@ -366,20 +687,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorksIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/works/detail/$slug': {
+      id: '/works/detail/$slug'
+      path: '/works/detail/$slug'
+      fullPath: '/works/detail/$slug'
+      preLoaderRoute: typeof WorksDetailSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AdminRouteRouteChildren {
   AdminSectionRoute: typeof AdminSectionRoute
+  AdminBookingsRoute: typeof AdminBookingsRoute
+  AdminCoursesRoute: typeof AdminCoursesRoute
+  AdminEnquiriesRoute: typeof AdminEnquiriesRoute
+  AdminEnrollmentsRoute: typeof AdminEnrollmentsRoute
+  AdminEventsRoute: typeof AdminEventsRoute
+  AdminFaqsRoute: typeof AdminFaqsRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AdminMediaRoute: typeof AdminMediaRoute
+  AdminNavigationRoute: typeof AdminNavigationRoute
+  AdminPagesRoute: typeof AdminPagesRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminServicesRoute: typeof AdminServicesRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  AdminWorksRoute: typeof AdminWorksRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminSectionRoute: AdminSectionRoute,
+  AdminBookingsRoute: AdminBookingsRoute,
+  AdminCoursesRoute: AdminCoursesRoute,
+  AdminEnquiriesRoute: AdminEnquiriesRoute,
+  AdminEnrollmentsRoute: AdminEnrollmentsRoute,
+  AdminEventsRoute: AdminEventsRoute,
+  AdminFaqsRoute: AdminFaqsRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AdminMediaRoute: AdminMediaRoute,
+  AdminNavigationRoute: AdminNavigationRoute,
+  AdminPagesRoute: AdminPagesRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminServicesRoute: AdminServicesRoute,
   AdminUsersRoute: AdminUsersRoute,
+  AdminWorksRoute: AdminWorksRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
@@ -395,12 +747,17 @@ const rootRouteChildren: RootRouteChildren = {
   ConsultRoute: ConsultRoute,
   FaqsRoute: FaqsRoute,
   GalleryRoute: GalleryRoute,
+  BookingsTokenRoute: BookingsTokenRoute,
+  CheckoutStatusRoute: CheckoutStatusRoute,
+  CoursesSlugRoute: CoursesSlugRoute,
+  EventsSlugRoute: EventsSlugRoute,
   LegalSlugRoute: LegalSlugRoute,
   ServicesCategorySlugRoute: ServicesCategorySlugRoute,
   CoursesIndexRoute: CoursesIndexRoute,
   EventsIndexRoute: EventsIndexRoute,
   ServicesIndexRoute: ServicesIndexRoute,
   WorksIndexRoute: WorksIndexRoute,
+  WorksDetailSlugRoute: WorksDetailSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

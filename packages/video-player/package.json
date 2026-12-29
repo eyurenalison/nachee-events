@@ -1,14 +1,22 @@
-﻿{
+{
 	"name": "@nachee/video-player",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.tsx"
 	},
 	"scripts": {
 		"build": "tsc --noEmit",
 		"typecheck": "tsc --noEmit",
-		"test": "bun -e \"console.log(\u0027No tests yet\u0027)\""
+		"test": "bun -e \"console.log('No tests yet')\""
+	},
+	"dependencies": {
+		"hls.js": "1.7.5",
+		"react": "19.3.1",
+		"zustand": "5.1.1"
+	},
+	"devDependencies": {
+		"@types/react": "19.3.4"
 	}
 }

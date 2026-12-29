@@ -1,0 +1,1 @@
+ALTER TABLE "service_categories" ADD COLUMN "gallery_media_json" jsonb DEFAULT '[]'::jsonb NOT NULL;
