@@ -811,7 +811,7 @@ function AdminPagesEditor() {
 				<div className="grid items-start gap-5 md:grid-cols-12">
 					{/* LEFT SIDEBAR: Ordered Sections List (hidden on mobile when editing a section so you never scroll!) */}
 					<div
-						className={`space-y-3 md:sticky md:top-20 md:col-span-4 ${
+						className={`min-w-0 space-y-3 md:sticky md:top-20 md:col-span-4 ${
 							mobileShowEditor ? "hidden md:block" : "block"
 						}`}
 					>
@@ -928,7 +928,7 @@ function AdminPagesEditor() {
 					{/* RIGHT PANEL: Spacious Focused Editor (always aligned at the top — zero scrolling!) */}
 					{activeSection && (
 						<div
-							className={`border border-border-subtle bg-canvas md:col-span-8 ${
+							className={`min-w-0 border border-border-subtle bg-canvas md:col-span-8 ${
 								mobileShowEditor ? "block" : "hidden md:block"
 							}`}
 						>

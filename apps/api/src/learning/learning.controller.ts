@@ -30,6 +30,7 @@ import {
 	Controller,
 	ForbiddenException,
 	Get,
+	Header,
 	Headers,
 	HttpCode,
 	HttpStatus,
@@ -48,6 +49,7 @@ import {
 	RequirePermissions,
 } from "../auth/auth.guards.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
+import { getOrLoadPublicCache } from "../common/public-read-cache.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import { PaymentStateMachineService } from "../payments/payment-state-machine.service.js";
 
@@ -67,29 +69,32 @@ export class LearningController {
 	// ---------------- Public Courses Catalogue (UI-PUB-05) ----------------
 
 	@Get("courses")
+	@Header("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
 	@ApiOperation({
 		operationId: "listPublicCourses",
 		summary: "List published courses and their enrolling cohorts",
 	})
 	async listPublicCourses() {
-		const db = this.getDb();
-		const courseRows = await db
-			.select()
-			.from(courses)
-			.where(eq(courses.status, "published"))
-			.orderBy(desc(courses.createdAt));
+		return getOrLoadPublicCache("courses:public:list", 30_000, async () => {
+			const db = this.getDb();
+			const courseRows = await db
+				.select()
+				.from(courses)
+				.where(eq(courses.status, "published"))
+				.orderBy(desc(courses.createdAt));
 
-		const cohortRows = await db
-			.select()
-			.from(cohorts)
-			.orderBy(desc(cohorts.createdAt));
+			const cohortRows = await db
+				.select()
+				.from(cohorts)
+				.orderBy(desc(cohorts.createdAt));
 
-		return {
-			courses: courseRows.map((c) => ({
-				...c,
-				cohorts: cohortRows.filter((ch) => ch.courseId === c.id),
-			})),
-		};
+			return {
+				courses: courseRows.map((c) => ({
+					...c,
+					cohorts: cohortRows.filter((ch) => ch.courseId === c.id),
+				})),
+			};
+		});
 	}
 
 	@Get("courses/:slug")

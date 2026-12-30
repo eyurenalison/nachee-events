@@ -88,30 +88,30 @@ function LearnCoursePage() {
 	return (
 		<div className="min-h-svh bg-[#12091C] text-white">
 			{/* Top Learning Bar */}
-			<header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#160B24]/95 px-4 py-2 backdrop-blur-md sm:px-6">
-				<div className="flex items-center gap-3">
+			<header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#160B24]/95 px-4 py-2.5 backdrop-blur-md sm:px-6">
+				<div className="flex min-w-0 flex-1 items-center gap-3">
 					<Link
-						to="/courses"
-						className="inline-flex min-h-10 items-center gap-1.5 border border-white/15 px-3 text-xs font-semibold text-white/85 hover:border-[#F7D9E8] hover:text-[#F7D9E8]"
+						to="/dashboard"
+						className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/85 hover:border-[#F7D9E8] hover:text-[#F7D9E8]"
 					>
 						<ArrowLeft className="size-3.5" />
-						My Learning
+						<span className="hidden sm:inline">My Learning</span>
 					</Link>
-					<div>
-						<h1 className="font-display text-sm font-bold text-white sm:text-base">
+					<div className="min-w-0">
+						<h1 className="truncate font-display text-sm font-bold text-white sm:text-base">
 							Luxury Wedding Planning &amp; Event Direction
 						</h1>
-						<p className="text-[11px] text-white/60">
-							Spring 2027 Cohort · Version 1 (Pinned) · {slug}
+						<p className="truncate text-[11px] text-white/60">
+							Spring 2027 Cohort · Version 1 (Pinned)
 						</p>
 					</div>
 				</div>
 
-				<div className="flex items-center gap-3">
+				<div className="flex shrink-0 items-center gap-3">
 					<span className="font-mono text-xs text-[#F7D9E8]">
 						Progress: {progressPct}%
 					</span>
-					<div className="hidden h-2 w-28 overflow-hidden bg-white/15 sm:block">
+					<div className="hidden h-2 w-28 overflow-hidden rounded-full bg-white/15 sm:block">
 						<div
 							className="h-full bg-[#F7D9E8] transition-all"
 							style={{ width: `${progressPct}%` }}
@@ -122,7 +122,7 @@ function LearnCoursePage() {
 
 			<div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
 				{/* Main Player & Lesson Details */}
-				<div className="space-y-6 lg:col-span-8">
+				<div className="min-w-0 space-y-6 lg:col-span-8">
 					{activeLesson && (
 						<>
 							<NacheeVideoPlayer

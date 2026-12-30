@@ -1,7 +1,15 @@
+import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { createQueryDb } from "./client.js";
-import { permissions, rolePermissions, roles } from "./schema/auth.js";
+import {
+	accounts,
+	permissions,
+	rolePermissions,
+	roles,
+	userRoles,
+	users,
+} from "./schema/auth.js";
 import {
 	cmsPageRevisions,
 	cmsPages,
@@ -12,6 +20,35 @@ import {
 	workCategoryLinks,
 	works,
 } from "./schema/cms.js";
+
+export const DEFAULT_SEEDED_ADMIN = {
+	id: "user_super_admin_nachee",
+	accountId: "acct_super_admin_nachee",
+	name: "Nachee Super Admin",
+	email: "admin@nachee-events.com",
+	initialPassword: "ChangeMe!Nachee2026",
+} as const;
+
+export const DEFAULT_SEEDED_LEARNER = {
+	id: "user_learner_nachee_test",
+	accountId: "acct_learner_nachee_test",
+	name: "Adaora Nwosu",
+	email: "learner@nachee-events.com",
+	initialPassword: "Learner!Nachee2026",
+} as const;
+
+function hashBetterAuthPassword(password: string): string {
+	const salt = crypto.randomBytes(16).toString("hex");
+	const key = crypto
+		.scryptSync(password.normalize("NFKC"), salt, 64, {
+			N: 16384,
+			r: 16,
+			p: 1,
+			maxmem: 128 * 16384 * 16 * 2,
+		})
+		.toString("hex");
+	return `${salt}:${key}`;
+}
 
 export const DEFAULT_ROLES = [
 	{
@@ -522,6 +559,117 @@ export async function runSeed() {
 				.insert(rolePermissions)
 				.values({ roleId: superAdmin.id, permissionId: perm.id })
 				.onConflictDoNothing();
+		}
+
+		// 1b. Seed default database-backed Super Admin (never overwrites existing password on re-seed)
+		await db
+			.insert(users)
+			.values({
+				id: DEFAULT_SEEDED_ADMIN.id,
+				name: DEFAULT_SEEDED_ADMIN.name,
+				email: DEFAULT_SEEDED_ADMIN.email,
+				emailVerified: true,
+				twoFactorEnabled: false,
+				isActive: true,
+			})
+			.onConflictDoNothing({ target: users.email });
+
+		const [seededUser] = await db
+			.select()
+			.from(users)
+			.where(eq(users.email, DEFAULT_SEEDED_ADMIN.email));
+
+		if (seededUser) {
+			const [existingCredential] = await db
+				.select()
+				.from(accounts)
+				.where(
+					and(
+						eq(accounts.userId, seededUser.id),
+						eq(accounts.providerId, "credential"),
+					),
+				);
+
+			if (!existingCredential) {
+				await db.insert(accounts).values({
+					id: DEFAULT_SEEDED_ADMIN.accountId,
+					accountId: seededUser.id,
+					providerId: "credential",
+					userId: seededUser.id,
+					password: hashBetterAuthPassword(
+						DEFAULT_SEEDED_ADMIN.initialPassword,
+					),
+				});
+			}
+
+			await db
+				.insert(userRoles)
+				.values({
+					userId: seededUser.id,
+					roleId: superAdmin.id,
+					assignedBy: "system:seed",
+				})
+				.onConflictDoNothing();
+		}
+	}
+
+	// 1c. Seed a test Learner account only in non-production environments
+	if (process.env.NODE_ENV !== "production") {
+		const [learnerRole] = await db
+			.select()
+			.from(roles)
+			.where(eq(roles.code, "learner"));
+
+		if (learnerRole) {
+			await db
+				.insert(users)
+				.values({
+					id: DEFAULT_SEEDED_LEARNER.id,
+					name: DEFAULT_SEEDED_LEARNER.name,
+					email: DEFAULT_SEEDED_LEARNER.email,
+					emailVerified: true,
+					twoFactorEnabled: false,
+					isActive: true,
+				})
+				.onConflictDoNothing({ target: users.email });
+
+			const [seededLearner] = await db
+				.select()
+				.from(users)
+				.where(eq(users.email, DEFAULT_SEEDED_LEARNER.email));
+
+			if (seededLearner) {
+				const [existingLearnerCred] = await db
+					.select()
+					.from(accounts)
+					.where(
+						and(
+							eq(accounts.userId, seededLearner.id),
+							eq(accounts.providerId, "credential"),
+						),
+					);
+
+				if (!existingLearnerCred) {
+					await db.insert(accounts).values({
+						id: DEFAULT_SEEDED_LEARNER.accountId,
+						accountId: seededLearner.id,
+						providerId: "credential",
+						userId: seededLearner.id,
+						password: hashBetterAuthPassword(
+							DEFAULT_SEEDED_LEARNER.initialPassword,
+						),
+					});
+				}
+
+				await db
+					.insert(userRoles)
+					.values({
+						userId: seededLearner.id,
+						roleId: learnerRole.id,
+						assignedBy: "system:seed",
+					})
+					.onConflictDoNothing();
+			}
 		}
 	}
 

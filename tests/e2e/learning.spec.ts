@@ -69,6 +69,26 @@ test.describe("Phase 7 — Learning Platform, Courses Admin & Private Video Play
 		await page.getByRole("button", { name: /Mark Lesson Complete/i }).click();
 		await expect(page.getByText(/Progress:/i)).toBeVisible();
 
+		// Verify mobile viewport (375px) has zero horizontal overflow on player & native bottom nav on dashboard
+		await page.setViewportSize({ width: 375, height: 812 });
+		const playerOverflow = await page.evaluate(
+			() =>
+				document.documentElement.scrollWidth >
+				document.documentElement.clientWidth,
+		);
+		expect(playerOverflow).toBe(false);
+
+		await page.goto("http://127.0.0.1:4174/dashboard");
+		await expect(
+			page.getByRole("navigation", { name: /Mobile app navigation/i }),
+		).toBeVisible();
+		const dashboardOverflow = await page.evaluate(
+			() =>
+				document.documentElement.scrollWidth >
+				document.documentElement.clientWidth,
+		);
+		expect(dashboardOverflow).toBe(false);
+
 		expect(errors).toEqual([]);
 	});
 });

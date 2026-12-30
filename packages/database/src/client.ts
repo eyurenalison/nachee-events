@@ -12,21 +12,42 @@ export interface DatabaseConfig {
 	driver: DatabaseDriver;
 }
 
+const localPoolCache = new Map<string, PgPool>();
+
+function getOrCreateLocalPool(url: string): PgPool {
+	let pool = localPoolCache.get(url);
+	if (!pool) {
+		pool = new PgPool({
+			connectionString: url,
+			max: 10,
+			idleTimeoutMillis: 10_000,
+			allowExitOnIdle: true,
+		});
+		localPoolCache.set(url, pool);
+	}
+	return pool;
+}
+
+/**
+ * Gracefully closes cached local development pools (used in tests and shutdown hooks).
+ */
+export async function closeLocalPools(): Promise<void> {
+	const pools = Array.from(localPoolCache.values());
+	localPoolCache.clear();
+	await Promise.all(pools.map((pool) => pool.end()));
+}
+
 /**
  * Creates a non-polling database client:
  * - "neon": uses Neon HTTP for stateless single queries (zero idle connections; preserves scale-to-zero).
- * - "local": uses standard node-postgres Pool for local Docker / Testcontainers development.
+ * - "local": reuses a bounded singleton node-postgres Pool per URL to prevent socket/RAM leaks under load.
  */
 export function createQueryDb(config: DatabaseConfig) {
 	if (config.driver === "neon") {
 		const sql = neon(config.url);
 		return drizzleNeonHttp(sql, { schema });
 	}
-	const pool = new PgPool({
-		connectionString: config.url,
-		max: 5,
-		idleTimeoutMillis: 10_000,
-	});
+	const pool = getOrCreateLocalPool(config.url);
 	return drizzleNodePg(pool, { schema });
 }
 
