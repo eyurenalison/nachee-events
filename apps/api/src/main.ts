@@ -1,6 +1,7 @@
 import net from "node:net";
 import { parseAllowedOrigins, parseServerEnv } from "@nachee/config";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { SwaggerModule } from "@nestjs/swagger";
 import { toNodeHandler } from "better-auth/node";
 import helmet from "helmet";
@@ -41,8 +42,9 @@ async function bootstrap() {
 	const env = parseServerEnv();
 	const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGINS);
 
-	const app = await NestFactory.create(AppModule, {
+	const app = await NestFactory.create<NestExpressApplication>(AppModule, {
 		bufferLogs: true,
+		bodyParser: false,
 		rawBody: true,
 	});
 
@@ -52,6 +54,12 @@ async function bootstrap() {
 	app.use(
 		helmet({
 			contentSecurityPolicy: false,
+			crossOriginResourcePolicy: { policy: "cross-origin" },
+			hsts:
+				env.NODE_ENV === "production"
+					? { maxAge: 31536000, includeSubDomains: true }
+					: false,
+			referrerPolicy: { policy: "strict-origin-when-cross-origin" },
 		}),
 	);
 
@@ -64,14 +72,22 @@ async function bootstrap() {
 			"Authorization",
 			"Idempotency-Key",
 			"X-Request-Id",
+			"X-Cron-Secret",
 		],
 	});
 
 	app.setGlobalPrefix("v1");
 
+	// Mount Better Auth handler BEFORE Express JSON body-parser so Better Auth
+	// reads the untouched request stream cleanly (official Better Auth + NestJS pattern).
 	const auth = createBetterAuthInstance(env);
 	const expressApp = app.getHttpAdapter().getInstance();
 	expressApp.all("/v1/auth/*splat", toNodeHandler(auth));
+
+	// Cap request payload sizes to protect 512 MB Render Starter memory headroom (P09-T03)
+	// while preserving req.rawBody for Paystack/Flutterwave webhook HMAC verification.
+	app.useBodyParser("json", { limit: "1mb" });
+	app.useBodyParser("urlencoded", { extended: true, limit: "1mb" });
 
 	if (env.NODE_ENV !== "production") {
 		const document = SwaggerModule.createDocument(app, buildOpenApiConfig());

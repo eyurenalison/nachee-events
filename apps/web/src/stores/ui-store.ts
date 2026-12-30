@@ -6,12 +6,14 @@ interface UiState {
 	mobileCategorySearch: string;
 	adminDrawerOpen: boolean;
 	adminCommandOpen: boolean;
+	adminSidebarCollapsed: boolean;
 	setMegaMenuOpen: (open: boolean) => void;
 	toggleMegaMenu: () => void;
 	setMobileMenuOpen: (open: boolean) => void;
 	setMobileCategorySearch: (query: string) => void;
 	setAdminDrawerOpen: (open: boolean) => void;
 	setAdminCommandOpen: (open: boolean) => void;
+	toggleAdminSidebar: () => void;
 	closeAllMenus: () => void;
 }
 
@@ -24,12 +26,15 @@ export const useUiStore = create<UiState>((set) => ({
 	mobileCategorySearch: "",
 	adminDrawerOpen: false,
 	adminCommandOpen: false,
+	adminSidebarCollapsed: false,
 	setMegaMenuOpen: (open) => set({ megaMenuOpen: open }),
 	toggleMegaMenu: () => set((s) => ({ megaMenuOpen: !s.megaMenuOpen })),
 	setMobileMenuOpen: (open) => set({ mobileMenuOpen: open }),
 	setMobileCategorySearch: (query) => set({ mobileCategorySearch: query }),
 	setAdminDrawerOpen: (open) => set({ adminDrawerOpen: open }),
 	setAdminCommandOpen: (open) => set({ adminCommandOpen: open }),
+	toggleAdminSidebar: () =>
+		set((s) => ({ adminSidebarCollapsed: !s.adminSidebarCollapsed })),
 	closeAllMenus: () =>
 		set({
 			megaMenuOpen: false,

@@ -30,6 +30,7 @@ export const serverEnvSchema = z.object({
 	COURSES_WEB_URL: z.string().url().default("http://localhost:5174"),
 	COOKIE_DOMAIN: z.string().optional().default(""),
 	TURNSTILE_SECRET_KEY: z.string().optional().default(""),
+	CRON_SECRET: z.string().optional().default(""),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

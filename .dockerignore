@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+dist
+apps/web/dist
+apps/courses/dist
+apps/api/dist
+tests/artifacts
+playwright-report
+test-results
+.env
+.env.*
+!.env.example
+*.log
+*.dump

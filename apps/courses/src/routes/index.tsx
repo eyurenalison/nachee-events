@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
+import { useLearnerAuthStore } from "@/stores/learner-auth-store";
 import {
 	CATALOG_COHORTS,
 	CATALOG_COURSES,
@@ -33,6 +34,7 @@ const TRACK_TABS = [
 type TrackTab = (typeof TRACK_TABS)[number];
 
 function CoursesHomePage() {
+	const { learner } = useLearnerAuthStore();
 	const [topicIndex, setTopicIndex] = useState(0);
 	const [activeTab, setActiveTab] = useState<TrackTab>("All cohorts");
 	const prefersReduced = useReducedMotion();
@@ -237,10 +239,12 @@ function CoursesHomePage() {
 							</p>
 							<div className="pt-2">
 								<Link
-									to="/register"
+									to={learner ? "/dashboard" : "/register"}
 									className="inline-flex min-h-11 items-center gap-2 rounded-full bg-canvas px-5 py-2.5 text-sm font-semibold text-[#160b24] transition-colors hover:bg-pink-brand"
 								>
-									<span>Create learner account</span>
+									<span>
+										{learner ? "Go to My Learning" : "Create learner account"}
+									</span>
 									<ArrowRight className="size-4" />
 								</Link>
 							</div>

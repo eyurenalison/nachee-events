@@ -11,6 +11,7 @@ import { AdminIdentityModule } from "./admin/admin-identity.module.js";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
 import { AuthModule } from "./auth/auth.module.js";
+import { SessionAuthMiddleware } from "./auth/session-auth.middleware.js";
 import { BookingsModule } from "./bookings/bookings.module.js";
 import { CmsModule } from "./cms/cms.module.js";
 import { ProblemDetailsFilter } from "./common/problem-details.filter.js";
@@ -21,6 +22,7 @@ import { EventsModule } from "./events/events.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { LearningModule } from "./learning/learning.module.js";
 import { MediaModule } from "./media/media.module.js";
+import { NotificationsModule } from "./notifications/notifications.module.js";
 import { PaymentsModule } from "./payments/payments.module.js";
 
 @Module({
@@ -49,7 +51,7 @@ import { PaymentsModule } from "./payments/payments.module.js";
 		ThrottlerModule.forRoot([
 			{
 				ttl: 60_000,
-				limit: 120,
+				limit: Number(process.env.RATE_LIMIT_MAX ?? 120),
 			},
 		]),
 		HealthModule,
@@ -62,6 +64,7 @@ import { PaymentsModule } from "./payments/payments.module.js";
 		PaymentsModule,
 		EventsModule,
 		LearningModule,
+		NotificationsModule,
 	],
 	controllers: [AppController],
 	providers: [
@@ -79,6 +82,8 @@ import { PaymentsModule } from "./payments/payments.module.js";
 })
 export class AppModule implements NestModule {
 	configure(consumer: MiddlewareConsumer) {
-		consumer.apply(RequestIdMiddleware).forRoutes("{*path}");
+		consumer
+			.apply(RequestIdMiddleware, SessionAuthMiddleware)
+			.forRoutes("{*path}");
 	}
 }

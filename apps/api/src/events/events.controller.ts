@@ -24,6 +24,7 @@ import {
 	ConflictException,
 	Controller,
 	Get,
+	Header,
 	HttpCode,
 	HttpStatus,
 	NotFoundException,
@@ -42,6 +43,7 @@ import {
 	RequirePermissions,
 } from "../auth/auth.guards.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
+import { getOrLoadPublicCache } from "../common/public-read-cache.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import { PaymentStateMachineService } from "../payments/payment-state-machine.service.js";
 
@@ -91,25 +93,28 @@ export class EventsController {
 	// ---------------- Public Events & Account-Free Registration (UI-PUB-06) ----------------
 
 	@Get("events")
+	@Header("Cache-Control", "public, max-age=15, stale-while-revalidate=30")
 	@ApiOperation({
 		operationId: "listPublicSpecialEvents",
 		summary:
 			"List published special events and trainings (never exposes privateVirtualUrl or guest PII)",
 	})
 	async listPublicEvents() {
-		const db = this.getDb();
-		const rows = await db
-			.select()
-			.from(specialEvents)
-			.where(eq(specialEvents.status, "published"))
-			.orderBy(desc(specialEvents.createdAt));
+		return getOrLoadPublicCache("events:public:list", 15_000, async () => {
+			const db = this.getDb();
+			const rows = await db
+				.select()
+				.from(specialEvents)
+				.where(eq(specialEvents.status, "published"))
+				.orderBy(desc(specialEvents.createdAt));
 
-		return {
-			events: rows.map(({ privateVirtualUrl: _private, ...pub }) => ({
-				...pub,
-				seatsRemaining: Math.max(0, pub.capacity - pub.seatsReserved),
-			})),
-		};
+			return {
+				events: rows.map(({ privateVirtualUrl: _private, ...pub }) => ({
+					...pub,
+					seatsRemaining: Math.max(0, pub.capacity - pub.seatsReserved),
+				})),
+			};
+		});
 	}
 
 	@Get("events/:slug")

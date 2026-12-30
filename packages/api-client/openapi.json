@@ -93,6 +93,35 @@
         ]
       }
     },
+    "/v1/system/cron/reconcile": {
+      "post": {
+        "description": "Protected by X-Cron-Secret. Intended to be invoked every 3–6 hours via cron-job.org so Neon Free can scale to zero between runs.",
+        "operationId": "runScheduledReconciliation",
+        "parameters": [
+          {
+            "name": "x-cron-secret",
+            "in": "header",
+            "description": "Shared secret matching CRON_SECRET environment variable",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reconciliation completed"
+          },
+          "401": {
+            "description": "Invalid or missing X-Cron-Secret"
+          }
+        },
+        "summary": "Trigger scheduled reconciliation (release expired unpaid seats & retry stranded outbox events)",
+        "tags": [
+          "System & Cron"
+        ]
+      }
+    },
     "/v1/me": {
       "get": {
         "description": "Returns the authenticated user's profile, server-assigned roles, permissions, MFA status, and active learning session state. Requires an active Better Auth session cookie.",
@@ -1886,6 +1915,164 @@
         "summary": "Authenticated idempotent callback from Cloud Run FFmpeg/FFprobe transcoder job",
         "tags": [
           "Learning Platform, Cohorts & Private Media"
+        ]
+      }
+    },
+    "/v1/me/notifications": {
+      "get": {
+        "operationId": "listMyNotifications",
+        "parameters": [
+          {
+            "name": "unreadOnly",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List authenticated user's in-app notifications (manual/focus fetch; no polling)",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
+        ]
+      }
+    },
+    "/v1/me/notifications/{id}/read": {
+      "post": {
+        "operationId": "markNotificationRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Mark a single in-app notification as read",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
+        ]
+      }
+    },
+    "/v1/me/notifications/read-all": {
+      "post": {
+        "operationId": "markAllNotificationsRead",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Mark all unread in-app notifications as read for current user",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
+        ]
+      }
+    },
+    "/v1/me/notification-preferences": {
+      "get": {
+        "operationId": "getMyNotificationPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get notification and marketing consent preferences",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
+        ]
+      },
+      "patch": {
+        "operationId": "updateMyNotificationPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Update notification and email marketing consent preferences",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
+        ]
+      }
+    },
+    "/v1/admin/campaigns": {
+      "get": {
+        "operationId": "adminListCampaigns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List admin email campaigns and recent delivery/suppression stats",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
+        ]
+      },
+      "post": {
+        "operationId": "adminCreateCampaign",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create or schedule a segmented email campaign (events, learners, cohorts, enquiries, booking_clients; no shop)",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
+        ]
+      }
+    },
+    "/v1/admin/system/overview": {
+      "get": {
+        "operationId": "adminGetSystemOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Fetch operational system summary on explicit action: R2 10 GiB cap, publish projections, failed outbox events, and audit logs",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
+        ]
+      }
+    },
+    "/v1/admin/system/outbox/{id}/replay": {
+      "post": {
+        "operationId": "adminReplayOutboxEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Re-queue a failed outbox event for idempotent dead-letter replay",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
         ]
       }
     }
