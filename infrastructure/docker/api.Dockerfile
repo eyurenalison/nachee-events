@@ -3,7 +3,7 @@
 # - Intentionally excludes FFmpeg (transcoding runs on-demand in Google Cloud Run Jobs).
 # - Runs as non-root user and exposes /v1/health/live (zero DB/Redis wakeup).
 
-FROM oven/bun:1.3.14-alpine AS builder
+FROM oven/bun:1.3.14-slim AS builder
 WORKDIR /app
 
 COPY package.json bun.lock turbo.json tsconfig.json ./
@@ -37,7 +37,7 @@ COPY packages/utils packages/utils
 
 RUN bunx turbo run build --filter=@nachee/api
 
-FROM node:22-alpine AS runner
+FROM node:22-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -54,6 +54,6 @@ USER node
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:${PORT}/v1/health/live || exit 1
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/v1/health/live').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 CMD ["node", "apps/api/dist/main.js"]
