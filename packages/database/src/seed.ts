@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
-import { pathToFileURL } from "node:url";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { and, eq } from "drizzle-orm";
 import { createQueryDb } from "./client.js";
 import {
@@ -527,10 +529,37 @@ const DEFAULT_LEGAL_DOCS = [
 ] as const;
 
 export async function runSeed() {
+	const rootEnvPath = path.resolve(
+		path.dirname(fileURLToPath(import.meta.url)),
+		"../../../.env",
+	);
+	if (fs.existsSync(rootEnvPath)) {
+		for (const line of fs.readFileSync(rootEnvPath, "utf8").split(/\r?\n/)) {
+			const trimmed = line.trim();
+			if (!trimmed || trimmed.startsWith("#")) continue;
+			const eqIdx = trimmed.indexOf("=");
+			if (eqIdx === -1) continue;
+			const key = trimmed.slice(0, eqIdx).trim();
+			let val = trimmed.slice(eqIdx + 1).trim();
+			if (
+				(val.startsWith('"') && val.endsWith('"')) ||
+				(val.startsWith("'") && val.endsWith("'"))
+			) {
+				val = val.slice(1, -1);
+			}
+			if (!(key in process.env)) {
+				process.env[key] = val;
+			}
+		}
+	}
+
 	const url =
 		process.env.DATABASE_URL ??
 		"postgresql://nachee:nachee_dev_password@127.0.0.1:5433/nachee_events";
-	const driver = process.env.DATABASE_DRIVER === "neon" ? "neon" : "local";
+	const driver =
+		process.env.DATABASE_DRIVER === "neon" || url.includes("neon.tech")
+			? "neon"
+			: "local";
 
 	const db = createQueryDb({ url, driver });
 

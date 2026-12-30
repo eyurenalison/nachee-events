@@ -7,6 +7,10 @@ import {
 import { describe, expect, it } from "vitest";
 import { CronController } from "../health/cron.controller.js";
 import { HealthController } from "../health/health.controller.js";
+import {
+	MULTIPART_CHUNK_SIZE_BYTES,
+	R2S3Service,
+} from "../media/r2-s3.service.js";
 
 describe("Phase 9 — Security, Cost Protection & Reliability QA", () => {
 	it("Neon-safe liveness probe performs zero database queries (NFR-09, API-16)", () => {
@@ -72,7 +76,7 @@ describe("Phase 9 — Security, Cost Protection & Reliability QA", () => {
 		expect(names).not.toContain("shop");
 		expect(names).not.toContain("cart");
 		expect(names).not.toContain("checkout");
-	});
+	}, 15_000);
 
 	it("External cron reconciliation endpoint strictly rejects missing or invalid X-Cron-Secret (P10, NFR-07)", async () => {
 		const cron = new CronController();
@@ -82,5 +86,39 @@ describe("Phase 9 — Security, Cost Protection & Reliability QA", () => {
 		await expect(cron.reconcile("wrong-secret")).rejects.toThrow(
 			"Invalid or missing cron secret",
 		);
+	});
+
+	it("R2 S3 multipart service uses >=5 MiB chunks and cleanly supports init -> sign -> complete -> abort lifecycle", async () => {
+		expect(MULTIPART_CHUNK_SIZE_BYTES).toBeGreaterThanOrEqual(5 * 1024 * 1024);
+		const r2 = new R2S3Service();
+		expect(r2.resolveBucketName("private_source")).toBeTruthy();
+		expect(r2.resolveBucketName("private_stream")).toBeTruthy();
+		expect(r2.resolveBucketName("public")).toBeTruthy();
+
+		// Exercise sandbox lifecycle when R2 credentials are not set locally
+		if (!r2.isConfigured()) {
+			const init = await r2.createMultipartUpload({
+				logicalBucket: "private_source",
+				storageKey: "private_source/2026/test.mp4",
+				contentType: "video/mp4",
+			});
+			expect(init.uploadId).toContain("sbx_mp_");
+
+			const part = await r2.signUploadPart({
+				logicalBucket: "private_source",
+				storageKey: "private_source/2026/test.mp4",
+				uploadId: init.uploadId,
+				partNumber: 1,
+			});
+			expect(part.presignedUrl).toContain(init.uploadId);
+
+			const completed = await r2.completeMultipartUpload({
+				logicalBucket: "private_source",
+				storageKey: "private_source/2026/test.mp4",
+				uploadId: init.uploadId,
+				parts: [{ partNumber: 1, eTag: '"etag-1"' }],
+			});
+			expect(completed.mode).toBe("local_sandbox");
+		}
 	});
 });

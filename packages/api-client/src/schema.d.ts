@@ -652,8 +652,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Inspect R2 Standard 10 GB-month shared storage quota and 70%/85% admission alert status */
-        get: operations["adminGetMediaQuota"];
+        /**
+         * Get current R2 storage usage against the 10 GB-month free-tier cap
+         * @description Returns live aggregated storage bytes, percentage used, 70%/85% warning states, and whether new uploads are permitted.
+         */
+        get: operations["adminGetR2Quota"];
         put?: never;
         post?: never;
         delete?: never;
@@ -669,7 +672,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List media library assets with alt text and status */
+        /** List media assets with usage references and quota summary */
         get: operations["adminListMediaAssets"];
         put?: never;
         post?: never;
@@ -688,8 +691,99 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Initialize a direct browser-to-R2 media upload after validating file type, size, and 10 GB quota cap */
+        /**
+         * Initialize a direct-to-R2 single-PUT upload (images & small files) with 10 GB cap enforcement
+         * @description Validates file size, MIME type, and shared R2 10 GB-month cap before returning a direct-to-R2 presigned PUT URL.
+         */
         post: operations["adminInitMediaUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/media/multipart/init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Initialize a resumable 8 MiB chunked S3 multipart upload directly to Cloudflare R2
+         * @description Validates the 10 GiB R2 quota cap, creates a pending media asset, and starts an R2 multipart upload session so large course videos can pause, resume, and auto-retry across network drops.
+         */
+        post: operations["adminInitMultipartUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/media/multipart/{id}/sign-part": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign a presigned R2 UploadPart URL for a single 8 MiB chunk */
+        post: operations["adminSignMultipartPart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/media/multipart/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finalize a chunked R2 multipart upload and automatically enqueue FFprobe/720p HLS transcoding for videos */
+        post: operations["adminCompleteMultipartUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/media/multipart/{id}/abort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abort an in-progress multipart upload on Cloudflare R2 to immediately free incomplete storage parts */
+        post: operations["adminAbortMultipartUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/media/jobs/{jobId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect the live FFprobe & 720p HLS transcoding status of a single video job */
+        get: operations["adminGetMediaJobStatus"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2309,7 +2403,7 @@ export interface operations {
             };
         };
     };
-    adminGetMediaQuota: {
+    adminGetR2Quota: {
         parameters: {
             query?: never;
             header?: never;
@@ -2353,6 +2447,99 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminInitMultipartUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminSignMultipartPart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminCompleteMultipartUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminAbortMultipartUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminGetMediaJobStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

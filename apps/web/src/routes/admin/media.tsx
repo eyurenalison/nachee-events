@@ -25,6 +25,7 @@ import {
 	Sliders,
 } from "lucide-react";
 import { useState } from "react";
+import { ResumableVideoUploader } from "@/components/admin/resumable-video-uploader";
 import { apiFetch } from "@/lib/api";
 
 const R2_FREE_CAP_BYTES = 10 * 1024 * 1024 * 1024; // 10 GiB shared cap
@@ -306,11 +307,34 @@ function AdminMediaPage() {
 
 			{mediaTab === "assets" && (
 				<>
-					{/* Direct Local Device Upload Dropzone */}
+					{/* Sleek Resumable Chunked Video Uploader + Live Transcoding Pipeline */}
+					<ResumableVideoUploader
+						remainingQuotaBytes={Math.max(0, R2_FREE_CAP_BYTES - usedBytes)}
+						onVideoReady={(video) => {
+							setAssets((prev) => [
+								{
+									id: video.id,
+									filename: video.filename,
+									previewUrl: video.previewUrl,
+									mimeType: video.mimeType,
+									sizeBytes: video.sizeBytes,
+									usageRefCount: 0,
+									status: "ready",
+									altText: video.filename
+										.replace(/\.[^.]+$/, "")
+										.replace(/[-_]+/g, " "),
+								},
+								...prev,
+							]);
+							pagination.setPage(1);
+						}}
+					/>
+
+					{/* Quick Photo Upload Dropzone */}
 					<div className="border border-border-subtle bg-canvas p-6">
 						<MediaUploadField
-							label="Upload Media from Your Device"
-							hint="Select one or multiple JPG, PNG, WebP, or MP4 files from your device"
+							label="Quick Photo Upload (CMS & Gallery Images)"
+							hint="Select one or multiple JPG, PNG, or WebP photos from your device"
 							multiple
 							onFileSelected={() => {}}
 							onMultipleSelected={(files) => void handleDeviceUpload(files)}

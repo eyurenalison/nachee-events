@@ -980,7 +980,8 @@
     },
     "/v1/admin/media/quota": {
       "get": {
-        "operationId": "adminGetMediaQuota",
+        "description": "Returns live aggregated storage bytes, percentage used, 70%/85% warning states, and whether new uploads are permitted.",
+        "operationId": "adminGetR2Quota",
         "parameters": [],
         "responses": {
           "200": {
@@ -989,10 +990,10 @@
         },
         "security": [
           {
-            "nachee.session_token": []
+            "cookie": []
           }
         ],
-        "summary": "Inspect R2 Standard 10 GB-month shared storage quota and 70%/85% admission alert status",
+        "summary": "Get current R2 storage usage against the 10 GB-month free-tier cap",
         "tags": [
           "Admin Media & R2 Quota"
         ]
@@ -1009,10 +1010,10 @@
         },
         "security": [
           {
-            "nachee.session_token": []
+            "cookie": []
           }
         ],
-        "summary": "List media library assets with alt text and status",
+        "summary": "List media assets with usage references and quota summary",
         "tags": [
           "Admin Media & R2 Quota"
         ]
@@ -1020,6 +1021,7 @@
     },
     "/v1/admin/media/uploads/init": {
       "post": {
+        "description": "Validates file size, MIME type, and shared R2 10 GB-month cap before returning a direct-to-R2 presigned PUT URL.",
         "operationId": "adminInitMediaUpload",
         "parameters": [],
         "responses": {
@@ -1029,10 +1031,147 @@
         },
         "security": [
           {
-            "nachee.session_token": []
+            "cookie": []
           }
         ],
-        "summary": "Initialize a direct browser-to-R2 media upload after validating file type, size, and 10 GB quota cap",
+        "summary": "Initialize a direct-to-R2 single-PUT upload (images & small files) with 10 GB cap enforcement",
+        "tags": [
+          "Admin Media & R2 Quota"
+        ]
+      }
+    },
+    "/v1/admin/media/multipart/init": {
+      "post": {
+        "description": "Validates the 10 GiB R2 quota cap, creates a pending media asset, and starts an R2 multipart upload session so large course videos can pause, resume, and auto-retry across network drops.",
+        "operationId": "adminInitMultipartUpload",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Initialize a resumable 8 MiB chunked S3 multipart upload directly to Cloudflare R2",
+        "tags": [
+          "Admin Media & R2 Quota"
+        ]
+      }
+    },
+    "/v1/admin/media/multipart/{id}/sign-part": {
+      "post": {
+        "operationId": "adminSignMultipartPart",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Sign a presigned R2 UploadPart URL for a single 8 MiB chunk",
+        "tags": [
+          "Admin Media & R2 Quota"
+        ]
+      }
+    },
+    "/v1/admin/media/multipart/{id}/complete": {
+      "post": {
+        "operationId": "adminCompleteMultipartUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Finalize a chunked R2 multipart upload and automatically enqueue FFprobe/720p HLS transcoding for videos",
+        "tags": [
+          "Admin Media & R2 Quota"
+        ]
+      }
+    },
+    "/v1/admin/media/multipart/{id}/abort": {
+      "post": {
+        "operationId": "adminAbortMultipartUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Abort an in-progress multipart upload on Cloudflare R2 to immediately free incomplete storage parts",
+        "tags": [
+          "Admin Media & R2 Quota"
+        ]
+      }
+    },
+    "/v1/admin/media/jobs/{jobId}/status": {
+      "get": {
+        "operationId": "adminGetMediaJobStatus",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Inspect the live FFprobe & 720p HLS transcoding status of a single video job",
         "tags": [
           "Admin Media & R2 Quota"
         ]
@@ -1058,7 +1197,7 @@
         },
         "security": [
           {
-            "nachee.session_token": []
+            "cookie": []
           }
         ],
         "summary": "Mark a direct-to-R2 media upload as ready for CMS publishing",
@@ -1087,7 +1226,7 @@
         },
         "security": [
           {
-            "nachee.session_token": []
+            "cookie": []
           }
         ],
         "summary": "Safely archive an unreferenced media asset (never deletes originals or referenced media)",
