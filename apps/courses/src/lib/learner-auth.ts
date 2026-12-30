@@ -4,6 +4,18 @@ export const COURSES_API_ORIGIN = (
 	.replace(/\/v1\/?$/, "")
 	.replace(/\/+$/, "");
 
+export function getPublicWebUrl(): string {
+	const raw = (
+		import.meta.env.VITE_PUBLIC_WEB_URL ?? "http://localhost:5173"
+	).trim();
+	const withProtocol = /^https?:\/\//i.test(raw)
+		? raw
+		: raw.startsWith("localhost") || raw.startsWith("127.0.0.1")
+			? `http://${raw}`
+			: `https://${raw}`;
+	return withProtocol.replace(/\/+$/, "");
+}
+
 export interface LearnerPrincipal {
 	userId: string;
 	email: string;

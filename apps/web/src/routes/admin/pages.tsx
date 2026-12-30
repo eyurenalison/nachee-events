@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { useHeroMediaStore } from "@/stores/hero-media-store";
 
 type SectionKind = "hero" | "story" | "gallery" | "cards" | "cta" | "faq";
 type FieldGroup = "text" | "photo" | "buttons" | "cards";
@@ -298,7 +299,7 @@ const INITIAL_WEBSITE_PAGES: WebsitePage[] = [
 		publicPath: "/services",
 		seoTitle: "Event Services & Baking | Nachee Events",
 		seoDescription:
-			"Explore all 15 event categories managed by Nachee Events alongside bespoke celebration baking.",
+			"Explore all event categories managed by Nachee Events alongside bespoke celebration baking.",
 		status: "published",
 		currentVersion: 1,
 		publishedVersion: 1,
@@ -308,9 +309,9 @@ const INITIAL_WEBSITE_PAGES: WebsitePage[] = [
 				kind: "hero",
 				label: "Services Header",
 				visible: true,
-				eyebrow: "All 15 Event Categories",
+				eyebrow: "Event Categories",
 				heading: "Event Management & Baking",
-				body: "Explore all 15 event categories. Select any occasion to view its hero showcase, curated media, and start a consultation.",
+				body: "Explore our event categories. Select any occasion to view its hero showcase, curated media, and start a consultation.",
 				primaryButtonLabel: "Book a Consultation",
 				primaryButtonLink: "/consult",
 			},
@@ -352,7 +353,7 @@ const INITIAL_WEBSITE_PAGES: WebsitePage[] = [
 				visible: true,
 				eyebrow: "Portfolio & Past Showcases",
 				heading: "Curated Works",
-				body: "Photos and video showcases across our 15 event categories and bespoke baking studio.",
+				body: "Photos and video showcases across our event categories and bespoke baking studio.",
 				primaryButtonLabel: "Plan Your Event",
 				primaryButtonLink: "/consult",
 			},
@@ -385,7 +386,7 @@ const INITIAL_WEBSITE_PAGES: WebsitePage[] = [
 				visible: true,
 				eyebrow: "Visual Library",
 				heading: "Nachee Gallery",
-				body: "Browse pure visuals across our 15 event categories and bespoke baking studio.",
+				body: "Browse pure visuals across our event categories and bespoke baking studio.",
 				primaryButtonLabel: "View Event Showcases",
 				primaryButtonLink: "/works",
 			},
@@ -1088,8 +1089,34 @@ function AdminPagesEditor() {
 
 								{fieldGroup === "photo" && (
 									<div className="space-y-4">
+										{activeSection.kind === "hero" && (
+											<div className="rounded-xl border border-purple-deep/20 bg-blush/35 p-4">
+												<MediaUploadField
+													label="Upload Hero Looping Video from Your Device (MP4 / WebM)"
+													hint="Replaces the Homepage Hero background video immediately. Keep under 15 MB for fast mobile loading."
+													accept="video/mp4,video/webm,video/quicktime"
+													onFileSelected={(media) => {
+														useHeroMediaStore
+															.getState()
+															.setHeroVideo(media.previewUrl, media.name);
+														toast.success(
+															`Hero video updated with "${media.name}".`,
+														);
+													}}
+													onClear={() => {
+														useHeroMediaStore.getState().resetHeroMedia();
+														toast.info("Hero video reset to default loop.");
+													}}
+												/>
+											</div>
+										)}
+
 										<MediaUploadField
-											label="Upload Section Photo from Your Device"
+											label={
+												activeSection.kind === "hero"
+													? "Upload Hero Poster Image from Your Device (shown while video loads)"
+													: "Upload Section Photo from Your Device"
+											}
 											accept="image/jpeg,image/png,image/webp"
 											currentPreviewUrl={activeSection.imageUrl}
 											currentPreviewAlt={
@@ -1105,6 +1132,11 @@ function AdminPagesEditor() {
 															.replace(/\.[^.]+$/, "")
 															.replace(/[-_]+/g, " "),
 												}));
+												if (activeSection.kind === "hero") {
+													useHeroMediaStore
+														.getState()
+														.setHeroPoster(media.previewUrl);
+												}
 												toast.success(`Photo updated with "${media.name}".`);
 											}}
 											onClear={() =>

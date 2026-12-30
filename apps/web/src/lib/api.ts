@@ -3,6 +3,24 @@ import { useEffect } from "react";
 export const API_BASE_URL =
 	import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000";
 
+/**
+ * Resolves the live Courses platform URL safely, automatically prepending `https://`
+ * if a hostname was configured without a protocol (e.g. `nachee-courses.onrender.com`).
+ */
+export function getCoursesWebUrl(path = ""): string {
+	const raw = (
+		import.meta.env.VITE_COURSES_WEB_URL ?? "http://localhost:5174"
+	).trim();
+	const withProtocol = /^https?:\/\//i.test(raw)
+		? raw
+		: raw.startsWith("localhost") || raw.startsWith("127.0.0.1")
+			? `http://${raw}`
+			: `https://${raw}`;
+	const base = withProtocol.replace(/\/+$/, "");
+	if (!path) return base;
+	return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 export async function apiFetch<T>(
 	path: string,
 	init?: RequestInit,
