@@ -100,7 +100,7 @@ function CoursesHomePage() {
 							<div
 								role="tablist"
 								aria-label="Filter cohorts by track"
-								className="flex flex-wrap items-center gap-x-6 gap-y-2"
+								className="-mx-4 flex flex-nowrap items-center gap-x-6 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
 							>
 								{TRACK_TABS.map((tab) => {
 									const isActive = tab === activeTab;

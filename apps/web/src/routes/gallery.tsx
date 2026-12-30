@@ -8,7 +8,6 @@ import {
 	StaggerGroup,
 	StaggerItem,
 	usePagination,
-	WordBoxHeading,
 } from "@nachee/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Film, Image as ImageIcon } from "lucide-react";
@@ -123,13 +122,11 @@ function GalleryPage() {
 							<p className="text-mono-meta text-purple-brand">
 								Visual Library • Photos &amp; Event Reels
 							</p>
-							<WordBoxHeading
-								as="h1"
-								words={["Nachee", "Gallery"]}
-								className="text-display-section"
-							/>
+							<h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl">
+								Nachee Gallery
+							</h1>
 							<p className="hidden max-w-2xl text-base leading-relaxed text-ink-secondary sm:block">
-								Browse pure visuals across our 15 event categories and bespoke
+								Browse pure visuals across our event categories and bespoke
 								baking studio — powered directly by our Works &amp; Media
 								library.
 							</p>
@@ -154,9 +151,7 @@ function GalleryPage() {
 								onChange={(e) => setActiveCategory(e.target.value)}
 								className="text-mono-meta min-h-11 w-full rounded-none border border-ink bg-canvas px-3.5 py-2 text-ink"
 							>
-								<option value="all">
-									All 15 Categories ({GALLERY_MEDIA.length})
-								</option>
+								<option value="all">All Categories</option>
 								{EVENT_SERVICE_CATEGORIES.map((cat) => (
 									<option key={cat.id} value={cat.slug}>
 										{cat.name}

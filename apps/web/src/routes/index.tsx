@@ -18,37 +18,14 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import {
-	AnimatePresence,
 	motion,
 	useReducedMotion,
 	useScroll,
 	useTransform,
 } from "motion/react";
-import { useEffect, useRef, useState } from "react";
-
-const HERO_SLIDES = [
-	{
-		number: "01",
-		label: "Weddings & Galas",
-		sublabel: "Full-Service Event Management",
-		image: "/images/hero-luxury-bright.jpg",
-		alt: "Sunlit luxury wedding reception hall with tall arched windows and cascading white and blush florals",
-	},
-	{
-		number: "02",
-		label: "Bespoke Baking",
-		sublabel: "Sculptural Tiered Celebration Cakes",
-		image: "/images/editorial-cake-bright.jpg",
-		alt: "Sculptural three-tier white celebration cake with blush and plum sugar florals on travertine marble",
-	},
-	{
-		number: "03",
-		label: "Corporate & Trainings",
-		sublabel: "Productions & Cohort Academy",
-		image: "/images/story-corporate.jpg",
-		alt: "Upscale corporate gala evening in a contemporary architectural venue",
-	},
-] as const;
+import { useRef, useState } from "react";
+import { getCoursesWebUrl } from "@/lib/api";
+import { useHeroMediaStore } from "@/stores/hero-media-store";
 
 const CRAFT_TRIPTYCH: readonly LightboxItem[] = [
 	{
@@ -107,7 +84,7 @@ const WHATS_ON_EVENTS = [
 	},
 	{
 		id: "evt-4",
-		tags: ["COHORT", "ACADEMY"],
+		tags: ["COHORT", "COURSES"],
 		title: "Modern Wedding Production Cohort Track",
 		meta: "Verified Account\nPrivate HD Lessons",
 		summary:
@@ -128,7 +105,7 @@ const STUDIO_DIRECTORY = [
 		department: "Corporate, Church & Cultural Productions",
 		detail:
 			"Conferences, product launches, award ceremonies, concerts & fundraisers",
-		action: "Explore 15 Categories",
+		action: "Explore Categories",
 		to: "/services" as const,
 	},
 	{
@@ -139,7 +116,7 @@ const STUDIO_DIRECTORY = [
 		to: "/consult" as const,
 	},
 	{
-		department: "Special Trainings & Cohort Academy",
+		department: "Special Trainings & Cohort Courses",
 		detail:
 			"Guest-accessible workshops and structured online cohorts with certificates",
 		action: "View Events & Courses",
@@ -163,10 +140,12 @@ const HOME_FAQS = [
 ] as const;
 
 function HomePage() {
-	const [activeSlide, setActiveSlide] = useState(0);
 	const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 	const heroRef = useRef<HTMLElement>(null);
 	const carouselRef = useRef<HTMLDivElement>(null);
+	const { videoUrl, posterUrl } = useHeroMediaStore();
+	const [videoFailed, setVideoFailed] = useState(false);
+	const coursesUrl = getCoursesWebUrl();
 	const prefersReduced = useReducedMotion();
 
 	const { scrollYProgress: heroScroll } = useScroll({
@@ -177,14 +156,6 @@ function HomePage() {
 	const heroContentY = useTransform(heroScroll, [0, 1], [0, -48]);
 	const heroContentOpacity = useTransform(heroScroll, [0, 0.85], [1, 0.35]);
 
-	useEffect(() => {
-		if (prefersReduced) return;
-		const timer = window.setInterval(() => {
-			setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-		}, 7000);
-		return () => window.clearInterval(timer);
-	}, [prefersReduced]);
-
 	const scrollEvents = (direction: -1 | 1) => {
 		if (!carouselRef.current) return;
 		carouselRef.current.scrollBy({
@@ -193,37 +164,46 @@ function HomePage() {
 		});
 	};
 
-	const currentSlide = HERO_SLIDES[activeSlide] ?? HERO_SLIDES[0];
-
 	return (
 		<div className="bg-canvas text-ink">
-			{/* 1. Full-Bleed 100svh Editorial Hospitality Hero (Live Scroll Depth) */}
+			{/* 1. Full-Bleed 100svh Editorial Hospitality Video Hero (Instant Poster + Crisp Loop) */}
 			<section
 				ref={heroRef}
-				className="relative flex min-h-svh flex-col justify-between overflow-hidden bg-stage text-white"
+				className="relative flex min-h-svh flex-col justify-between overflow-hidden bg-editorial text-white"
 			>
 				<motion.div
 					style={prefersReduced ? undefined : { y: heroBgY }}
 					className="pointer-events-none absolute inset-0 overflow-hidden"
 				>
-					<AnimatePresence mode="wait">
-						<motion.img
-							key={currentSlide.number}
-							src={currentSlide.image}
-							alt={currentSlide.alt}
-							initial={prefersReduced ? false : { opacity: 0, scale: 1.06 }}
-							animate={{ opacity: 1, scale: 1 }}
-							exit={prefersReduced ? undefined : { opacity: 0 }}
-							transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-							className="nachee-hero-motion h-full w-full object-cover"
+					{/* Instant-paint poster image underneath so mobile NEVER flashes a black screen */}
+					<img
+						src={posterUrl}
+						alt="Sunlit luxury Nachee Events reception hall with floral tablescapes"
+						className="absolute inset-0 h-full w-full object-cover"
+					/>
+
+					{/* Full-bleed silent looping HD ambient video */}
+					{!prefersReduced && !videoFailed && videoUrl && (
+						<video
+							key={videoUrl}
+							src={videoUrl}
+							poster={posterUrl}
+							autoPlay
+							muted
+							loop
+							playsInline
+							preload="metadata"
+							onError={() => setVideoFailed(true)}
+							className="relative h-full w-full object-cover"
 						/>
-					</AnimatePresence>
-					{/* Subtle scrim for crisp legibility while keeping photography bright */}
-					<div className="absolute inset-0 bg-black/28" />
+					)}
+
+					{/* Balanced gradient scrim for razor-sharp headline & CTA legibility */}
+					<div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-black/30" />
 				</motion.div>
 
-				{/* Top clearance for fixed architectural grid header */}
-				<div className="h-32" />
+				{/* Top clearance for fixed header */}
+				<div className="h-24 lg:h-32" />
 
 				{/* Bottom-Left Signature Word-Boxed Display Headline + Split CTA */}
 				<motion.div
@@ -232,7 +212,7 @@ function HomePage() {
 							? undefined
 							: { y: heroContentY, opacity: heroContentOpacity }
 					}
-					className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col justify-end gap-8 px-4 pb-8 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pb-10"
+					className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col justify-end gap-7 px-4 pb-10 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pb-14"
 				>
 					<div className="max-w-3xl space-y-5">
 						<WordBoxHeading
@@ -246,52 +226,19 @@ function HomePage() {
 						</p>
 					</div>
 
-					<Link to="/consult" className="group shrink-0 self-start lg:self-end">
-						<SplitCtaContent label="Book a Consultation" tone="light" />
-					</Link>
-				</motion.div>
-
-				{/* Anchored Bottom 01 / 02 / 03 Progress Switcher Tabs */}
-				<div className="relative z-10 border-t border-white/25 bg-black/35 backdrop-blur-md">
-					<div
-						role="tablist"
-						aria-label="Featured studio pillars"
-						className="mx-auto grid max-w-[1440px] grid-cols-3 divide-x divide-white/20"
-					>
-						{HERO_SLIDES.map((slide, idx) => {
-							const isActive = idx === activeSlide;
-							return (
-								<button
-									key={slide.number}
-									type="button"
-									role="tab"
-									aria-selected={isActive}
-									onClick={() => setActiveSlide(idx)}
-									className="relative flex min-h-16 flex-col justify-center px-3 py-3 text-left transition-colors hover:bg-white/10 sm:px-6 cursor-pointer"
-								>
-									{/* Animated progress bar along top edge */}
-									<span
-										aria-hidden="true"
-										className="absolute inset-x-0 top-0 h-0.5 bg-white/15"
-									>
-										{isActive && (
-											<span
-												key={`prog-${activeSlide}`}
-												className="drake-progress-fill block h-full w-full bg-pink-brand"
-											/>
-										)}
-									</span>
-									<span className="text-mono-meta text-pink-brand">
-										{slide.number} {slide.label}
-									</span>
-									<span className="mt-0.5 hidden truncate text-xs text-white/75 sm:block">
-										{slide.sublabel}
-									</span>
-								</button>
-							);
-						})}
+					<div className="flex flex-wrap items-center gap-3 self-start lg:self-end">
+						<Link to="/consult" className="group shrink-0">
+							<SplitCtaContent label="Book a Consultation" tone="light" />
+						</Link>
+						<a
+							href={coursesUrl}
+							className="text-mono-meta inline-flex min-h-12 items-center gap-1.5 border border-white/40 bg-black/25 px-5 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-ink"
+						>
+							<span>Explore Courses</span>
+							<ArrowUpRight className="size-3.5" aria-hidden="true" />
+						</a>
 					</div>
-				</div>
+				</motion.div>
 			</section>
 
 			{/* 2. Architectural Giant Top-Right Curve Editorial Statement (Scroll Parallax) */}
@@ -336,7 +283,7 @@ function HomePage() {
 					"CORPORATE GALAS & LAUNCHES",
 					"SPECIAL TRAININGS & WORKSHOPS",
 					"COHORT-BASED ACADEMY",
-					"15 EVENT CATEGORIES",
+					"EVENT CATEGORIES",
 				]}
 			/>
 
@@ -349,7 +296,7 @@ function HomePage() {
 					>
 						<div className="space-y-4">
 							<p className="text-mono-meta text-purple-brand">
-								01 • 15 Event Categories
+								01 • Event Categories
 							</p>
 							<h2 className="text-display-section text-ink">
 								Full-Service Event Production.
@@ -361,7 +308,7 @@ function HomePage() {
 							</p>
 						</div>
 						<Link to="/services" className="group self-start">
-							<SplitCtaContent label="Explore 15 Categories" tone="dark" />
+							<SplitCtaContent label="Explore Categories" tone="dark" />
 						</Link>
 					</Reveal>
 
@@ -404,7 +351,7 @@ function HomePage() {
 							/>
 						</div>
 						<Link to="/services" className="group self-start lg:self-end">
-							<SplitCtaContent label="All 15 Categories" tone="light" />
+							<SplitCtaContent label="Explore Categories" tone="light" />
 						</Link>
 					</div>
 

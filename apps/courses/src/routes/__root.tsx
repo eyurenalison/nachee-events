@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import {
 	ArrowRight,
+	ArrowUpRight,
 	Bell,
 	BookOpen,
 	Compass,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
+import { getPublicWebUrl } from "@/lib/learner-auth";
 import { createCoursesQueryClient } from "@/lib/query-client";
 import { useLearnerAuthStore } from "@/stores/learner-auth-store";
 
@@ -33,6 +35,7 @@ function CoursesRootLayout() {
 		select: (state) => state.location.pathname,
 	});
 	const prefersReduced = useReducedMotion();
+	const publicWebUrl = getPublicWebUrl();
 
 	useEffect(() => {
 		void hydrateSession();
@@ -72,6 +75,13 @@ function CoursesRootLayout() {
 
 						{/* Desktop Clean Text Links (Dynamic Auth State) */}
 						<div className="hidden items-center gap-5 text-sm font-medium md:flex">
+							<a
+								href={publicWebUrl}
+								className="inline-flex min-h-11 items-center gap-1 text-white/65 transition-colors hover:text-white"
+							>
+								<span>Main Site</span>
+								<ArrowUpRight className="size-3.5" aria-hidden="true" />
+							</a>
 							<Link
 								to="/courses"
 								className="inline-flex min-h-11 items-center text-white/80 transition-colors hover:text-white"
@@ -305,6 +315,15 @@ function CoursesRootLayout() {
 										>
 											Cohorts Starting Soon
 										</Link>
+									</li>
+									<li>
+										<a
+											href={publicWebUrl}
+											className="inline-flex min-h-10 items-center gap-1 hover:text-pink-brand"
+										>
+											<span>Main Website</span>
+											<ArrowUpRight className="size-3.5" aria-hidden="true" />
+										</a>
 									</li>
 								</ul>
 							</div>

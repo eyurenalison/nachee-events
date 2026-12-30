@@ -90,7 +90,7 @@ function ServiceCategoryDetailPage() {
 					description="This category slug does not match one of our active event categories."
 				>
 					<Button asChild>
-						<Link to="/services">Back to all 15 categories</Link>
+						<Link to="/services">Back to all categories</Link>
 					</Button>
 				</StateView>
 			</div>
