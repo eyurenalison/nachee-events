@@ -642,8 +642,11 @@ export async function runSeed() {
 		}
 	}
 
-	// 1c. Seed a test Learner account only in non-production environments
-	if (process.env.NODE_ENV !== "production") {
+	// 1c. Seed a test Learner account in non-production, or in production when SEED_TEST_LEARNER=true
+	if (
+		process.env.NODE_ENV !== "production" ||
+		process.env.SEED_TEST_LEARNER === "true"
+	) {
 		const [learnerRole] = await db
 			.select()
 			.from(roles)

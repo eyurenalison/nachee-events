@@ -185,6 +185,16 @@ function getStepState(
 
 interface ResumableVideoUploaderProps {
 	remainingQuotaBytes: number;
+	lockedBucket?: "private_source" | "public";
+	accept?: string;
+	multiple?: boolean;
+	title?: string;
+	subtitle?: string;
+	onUploadStarted?: (info: {
+		filename: string;
+		previewUrl: string;
+		sizeBytes: number;
+	}) => void;
 	onVideoReady: (asset: {
 		id: string;
 		filename: string;
@@ -197,10 +207,16 @@ interface ResumableVideoUploaderProps {
 
 export function ResumableVideoUploader({
 	remainingQuotaBytes,
+	lockedBucket,
+	accept = "video/*,image/*",
+	multiple = true,
+	title = "Resumable Video & Media Uploader",
+	subtitle,
+	onUploadStarted,
 	onVideoReady,
 }: ResumableVideoUploaderProps) {
 	const [bucket, setBucket] = useState<"private_source" | "public">(
-		"private_source",
+		lockedBucket ?? "private_source",
 	);
 	const [tasks, setTasks] = useState<VideoUploadTask[]>([]);
 	const [dragActive, setDragActive] = useState(false);
@@ -695,6 +711,13 @@ export function ResumableVideoUploader({
 			const localId = `up-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 			const totalParts = Math.max(1, Math.ceil(file.size / CHUNK_SIZE_BYTES));
 
+			const previewUrl = URL.createObjectURL(file);
+			onUploadStarted?.({
+				filename: file.name,
+				previewUrl,
+				sizeBytes: file.size,
+			});
+
 			newTasks.push({
 				localId,
 				file,
@@ -715,7 +738,7 @@ export function ResumableVideoUploader({
 				transcodeProgress: 0,
 				transcodeStrategy: "Waiting for upload to finish",
 				errorMessage: null,
-				previewUrl: URL.createObjectURL(file),
+				previewUrl,
 			});
 		}
 
@@ -796,44 +819,48 @@ export function ResumableVideoUploader({
 						<span className="inline-flex size-8 items-center justify-center rounded-xl bg-purple-deep text-white">
 							<CloudUpload className="size-4" />
 						</span>
-						<h2 className="font-heading text-lg font-bold text-ink">
-							Resumable Video &amp; Media Uploader
-						</h2>
+						<h2 className="font-heading text-lg font-bold text-ink">{title}</h2>
 					</div>
 					<p className="text-xs text-ink-secondary">
-						Direct 8 MiB chunked uploads to Cloudflare R2 with{" "}
-						<strong className="text-ink">
-							Pause, Resume &amp; Automatic Network Recovery
-						</strong>{" "}
-						plus live FFprobe &amp; 720p HLS transcoding progress.
+						{subtitle ?? (
+							<>
+								Direct 8 MiB chunked uploads to Cloudflare R2 with{" "}
+								<strong className="text-ink">
+									Pause, Resume &amp; Automatic Network Recovery
+								</strong>{" "}
+								plus live FFprobe &amp; 720p HLS transcoding progress.
+							</>
+						)}
 					</p>
 				</div>
 
 				{/* Destination Bucket Switcher */}
-				<div className="inline-flex shrink-0 rounded-xl border border-border-subtle bg-canvas p-1 text-xs font-semibold">
-					<button
-						type="button"
-						onClick={() => setBucket("private_source")}
-						className={`cursor-pointer rounded-lg px-3 py-1.5 transition-colors ${
-							bucket === "private_source"
-								? "bg-purple-deep text-white"
-								: "text-ink-secondary hover:text-ink"
-						}`}
-					>
-						Private Course Video
-					</button>
-					<button
-						type="button"
-						onClick={() => setBucket("public")}
-						className={`cursor-pointer rounded-lg px-3 py-1.5 transition-colors ${
-							bucket === "public"
-								? "bg-purple-deep text-white"
-								: "text-ink-secondary hover:text-ink"
-						}`}
-					>
-						Public Gallery Media
-					</button>
-				</div>
+				{!lockedBucket && (
+					<div className="inline-flex shrink-0 rounded-xl border border-border-subtle bg-canvas p-1 text-xs font-semibold">
+						<button
+							type="button"
+							onClick={() => setBucket("private_source")}
+							className={`cursor-pointer rounded-lg px-3 py-1.5 transition-colors ${
+								bucket === "private_source"
+									? "bg-purple-deep text-white"
+									: "text-ink-secondary hover:text-ink"
+							}`}
+						>
+							Private Course Video
+						</button>
+						<button
+							type="button"
+							onClick={() => setBucket("public")}
+							className={`cursor-pointer rounded-lg px-3 py-1.5 transition-colors ${
+								bucket === "public"
+									? "bg-purple-deep text-white"
+									: "text-ink-secondary hover:text-ink"
+							}`}
+						>
+							Public Gallery Media
+						</button>
+					</div>
+				)}
 			</div>
 
 			{/* Offline Network Banner */}
@@ -889,8 +916,8 @@ export function ResumableVideoUploader({
 				<input
 					ref={fileInputRef}
 					type="file"
-					accept="video/*,image/*"
-					multiple
+					accept={accept}
+					multiple={multiple}
 					className="hidden"
 					onChange={(e) => {
 						handleFilesSelected(e.target.files);
