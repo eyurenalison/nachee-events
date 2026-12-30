@@ -1,0 +1,149 @@
+# Render Blueprint for Nachee Events (Initial Free Launch — Upgrade API to Starter $7/mo before live payments)
+# - nachee-api: Render Free ($0/mo, 512 MB RAM; spins down after 15m idle — switch to `plan: starter` for always-on)
+# - nachee-web: Render Static Site ($0/mo) — Public Website + /admin
+# - nachee-courses: Render Static Site ($0/mo) — Cohort Learning Platform
+#
+# Deploy from Render Dashboard -> Blueprints -> New Blueprint Instance -> select this repo.
+# All sensitive values use sync: false so Render prompts you securely in the dashboard.
+
+services:
+  - type: web
+    name: nachee-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./infrastructure/docker/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /v1/health/live
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_DRIVER
+        value: neon
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: PUBLIC_WEB_URL
+        sync: false
+      - key: COURSES_WEB_URL
+        sync: false
+      - key: COOKIE_DOMAIN
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: PAYSTACK_WEBHOOK_SECRET
+        sync: false
+      - key: FLUTTERWAVE_SECRET_KEY
+        sync: false
+      - key: FLUTTERWAVE_WEBHOOK_HASH
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        value: Nachee Events <onboarding@resend.dev>
+      - key: RESEND_WEBHOOK_SECRET
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_PUBLIC_BUCKET
+        value: nachee-public
+      - key: R2_PRIVATE_SOURCE_BUCKET
+        value: nachee-source
+      - key: R2_PRIVATE_STREAM_BUCKET
+        value: nachee-stream
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+      - key: R2_STORAGE_CAP_BYTES
+        value: "10737418240"
+      - key: CLOUDFLARE_ZONE_ID
+        sync: false
+      - key: CLOUDFLARE_PURGE_TOKEN
+        sync: false
+      - key: GCP_PROJECT_ID
+        sync: false
+      - key: GCP_REGION
+        value: europe-west1
+      - key: GCP_TRANSCODER_JOB_NAME
+        value: nachee-transcoder
+      - key: TRANSCODER_CALLBACK_SECRET
+        generateValue: true
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: web
+    name: nachee-web
+    runtime: static
+    branch: main
+    buildCommand: bun install --frozen-lockfile && bunx turbo run build --filter=@nachee/web
+    staticPublishPath: apps/web/dist
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
+      - key: VITE_COURSES_WEB_URL
+        sync: false
+      - key: VITE_TURNSTILE_SITE_KEY
+        sync: false
+      - key: VITE_SENTRY_DSN
+        sync: false
+
+  - type: web
+    name: nachee-courses
+    runtime: static
+    branch: main
+    buildCommand: bun install --frozen-lockfile && bunx turbo run build --filter=@nachee/courses
+    staticPublishPath: apps/courses/dist
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
+      - key: VITE_PUBLIC_WEB_URL
+        sync: false
+      - key: VITE_TURNSTILE_SITE_KEY
+        sync: false
+      - key: VITE_SENTRY_DSN
+        sync: false

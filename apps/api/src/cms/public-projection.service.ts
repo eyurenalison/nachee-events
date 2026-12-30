@@ -16,6 +16,10 @@ import {
 	works,
 } from "@nachee/database";
 import { Injectable } from "@nestjs/common";
+import {
+	getOrLoadPublicCache,
+	invalidatePublicCache,
+} from "../common/public-read-cache.js";
 
 export interface ProjectionEnvelope<T = Record<string, unknown>> {
 	projectionKey: string;
@@ -311,6 +315,7 @@ export class PublicProjectionService {
 		try {
 			const uniqueKeys = [...new Set(input.projectionKeys)];
 			for (const key of uniqueKeys) {
+				invalidatePublicCache(`projection:${key}`);
 				await this.rebuildProjection(key);
 			}
 			if (eventRow) {
@@ -344,23 +349,29 @@ export class PublicProjectionService {
 	async getProjection(
 		projectionKey: string,
 	): Promise<ProjectionEnvelope | null> {
-		const db = this.getDb();
-		const [cached] = await db
-			.select()
-			.from(publishProjections)
-			.where(eq(publishProjections.projectionKey, projectionKey));
+		return getOrLoadPublicCache(
+			`projection:${projectionKey}`,
+			30_000,
+			async () => {
+				const db = this.getDb();
+				const [cached] = await db
+					.select()
+					.from(publishProjections)
+					.where(eq(publishProjections.projectionKey, projectionKey));
 
-		if (cached) {
-			return {
-				projectionKey: cached.projectionKey,
-				version: cached.version,
-				etag: cached.etag,
-				publishedAt: cached.publishedAt.toISOString(),
-				data: cached.payloadJson,
-			};
-		}
+				if (cached) {
+					return {
+						projectionKey: cached.projectionKey,
+						version: cached.version,
+						etag: cached.etag,
+						publishedAt: cached.publishedAt.toISOString(),
+						data: cached.payloadJson,
+					};
+				}
 
-		return this.rebuildProjection(projectionKey);
+				return this.rebuildProjection(projectionKey);
+			},
+		);
 	}
 
 	async listProjections() {

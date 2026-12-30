@@ -1,108 +1,55 @@
-import {
-	BrandLogo,
-	ScrollProgressBar,
-	Sheet,
-	SheetContent,
-	SheetDescription,
-	SheetHeader,
-	SheetTitle,
-	SheetTrigger,
-	Toaster,
-} from "@nachee/ui";
+import { BrandLogo, ScrollProgressBar, Toaster } from "@nachee/ui";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
 	createRootRoute,
 	Link,
 	Outlet,
+	useNavigate,
 	useRouterState,
 } from "@tanstack/react-router";
-import { ArrowRight, Menu, Search, User } from "lucide-react";
+import {
+	ArrowRight,
+	Bell,
+	BookOpen,
+	Compass,
+	Home,
+	LogIn,
+	LogOut,
+	Search,
+	User,
+	UserPlus,
+} from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createCoursesQueryClient } from "@/lib/query-client";
+import { useLearnerAuthStore } from "@/stores/learner-auth-store";
 
 function CoursesRootLayout() {
 	const [queryClient] = useState(() => createCoursesQueryClient());
-	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
+	const { learner, hydrateSession, signOut } = useLearnerAuthStore();
+	const navigate = useNavigate();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
 	});
 	const prefersReduced = useReducedMotion();
 
+	useEffect(() => {
+		void hydrateSession();
+	}, [hydrateSession]);
+
 	return (
 		<QueryClientProvider client={queryClient}>
 			<ScrollProgressBar />
 			<div className="flex min-h-svh flex-col bg-[#f5f3f8] text-ink">
-				{/* Single-Row Sticky Deep Plum-Obsidian Header */}
+				{/* Single-Row Sticky Native-App Top Bar */}
 				<header className="sticky top-0 z-40 border-b border-white/10 bg-[#160b24]/95 text-white backdrop-blur-md pt-safe">
-					<div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-						{/* Mobile Left Hamburger */}
-						<div className="flex items-center md:hidden">
-							<Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-								<SheetTrigger asChild>
-									<button
-										type="button"
-										aria-label="Open academy menu"
-										className="inline-flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer"
-									>
-										<Menu className="size-5" aria-hidden="true" />
-									</button>
-								</SheetTrigger>
-								<SheetContent
-									side="left"
-									className="w-full max-w-sm rounded-r-3xl bg-canvas p-0 text-ink"
-								>
-									<SheetHeader className="border-b border-border-subtle px-6 py-5 text-left">
-										<SheetTitle className="flex items-center">
-											<BrandLogo variant="dark" className="h-20" />
-										</SheetTitle>
-										<SheetDescription className="text-xs text-ink-muted">
-											Cohort-based courses by Nachee Events
-										</SheetDescription>
-									</SheetHeader>
-
-									<div className="flex-1 overflow-y-auto px-5 py-5 pb-safe">
-										<nav className="space-y-1">
-											<Link
-												to="/"
-												onClick={() => setMobileMenuOpen(false)}
-												className="flex min-h-12 items-center rounded-xl px-3 font-heading text-lg font-semibold text-ink hover:bg-blush"
-											>
-												Home
-											</Link>
-											<Link
-												to="/courses"
-												onClick={() => setMobileMenuOpen(false)}
-												className="flex min-h-12 items-center rounded-xl px-3 font-heading text-lg font-semibold text-ink hover:bg-blush"
-											>
-												All Courses
-											</Link>
-											<Link
-												to="/login"
-												onClick={() => setMobileMenuOpen(false)}
-												className="flex min-h-12 items-center rounded-xl px-3 font-heading text-lg font-semibold text-ink hover:bg-blush"
-											>
-												Log In
-											</Link>
-											<Link
-												to="/register"
-												onClick={() => setMobileMenuOpen(false)}
-												className="flex min-h-12 items-center rounded-xl px-3 font-heading text-lg font-semibold text-purple-brand hover:bg-blush"
-											>
-												Create Learner Account
-											</Link>
-										</nav>
-									</div>
-								</SheetContent>
-							</Sheet>
-						</div>
-
+					<div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:h-16 lg:px-8">
 						{/* Official Nachee Events Logo Lockup */}
 						<Link
-							to="/"
+							to={learner ? "/dashboard" : "/"}
 							aria-label="Nachee Events Courses Home"
-							className="inline-flex min-h-12 shrink-0 items-center py-1"
+							className="inline-flex min-h-11 shrink-0 items-center py-1"
 						>
 							<BrandLogo variant="lockup-light" />
 						</Link>
@@ -123,49 +70,122 @@ function CoursesRootLayout() {
 							/>
 						</search>
 
-						{/* Desktop Clean Text Links (Restrained Maven Auth Treatment) */}
-						<div className="hidden items-center gap-6 text-sm font-medium md:flex">
+						{/* Desktop Clean Text Links (Dynamic Auth State) */}
+						<div className="hidden items-center gap-5 text-sm font-medium md:flex">
 							<Link
 								to="/courses"
 								className="inline-flex min-h-11 items-center text-white/80 transition-colors hover:text-white"
 							>
 								Browse Cohorts
 							</Link>
-							<Link
-								to="/register"
-								className="inline-flex min-h-11 items-center text-white/80 transition-colors hover:text-white"
-							>
-								Create Account
-							</Link>
-							<Link
-								to="/login"
-								className="inline-flex min-h-11 items-center font-semibold text-white transition-colors hover:text-pink-brand"
-							>
-								Log In
-							</Link>
+							{learner ? (
+								<>
+									<Link
+										to="/dashboard"
+										className="inline-flex min-h-11 items-center font-semibold text-pink-brand transition-colors hover:text-white"
+									>
+										My Learning
+									</Link>
+									<Link
+										to="/notifications"
+										aria-label="Notifications inbox"
+										className="inline-flex size-10 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+									>
+										<Bell className="size-4" />
+									</Link>
+									<Link
+										to="/profile"
+										className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20"
+									>
+										<span className="flex size-6 items-center justify-center rounded-full bg-pink-brand text-[10px] font-bold text-[#160b24]">
+											{learner.initials}
+										</span>
+										<span>{learner.name.split(" ")[0]}</span>
+									</Link>
+									<button
+										type="button"
+										onClick={async () => {
+											await signOut();
+											void navigate({ to: "/" });
+										}}
+										aria-label="Sign out"
+										title="Sign out"
+										className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+									>
+										<LogOut className="size-4" />
+									</button>
+								</>
+							) : (
+								<>
+									<Link
+										to="/register"
+										className="inline-flex min-h-11 items-center text-white/80 transition-colors hover:text-white"
+									>
+										Create Account
+									</Link>
+									<Link
+										to="/login"
+										className="inline-flex min-h-11 items-center font-semibold text-white transition-colors hover:text-pink-brand"
+									>
+										Log In
+									</Link>
+								</>
+							)}
 						</div>
 
 						{/* Mobile Right Icons */}
-						<div className="flex items-center gap-1 md:hidden">
-							<Link
-								to="/courses"
-								aria-label="Browse courses"
-								className="inline-flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10"
-							>
-								<Search className="size-5" aria-hidden="true" />
-							</Link>
-							<Link
-								to="/login"
-								aria-label="Learner sign in"
-								className="inline-flex size-11 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10"
-							>
-								<User className="size-4" aria-hidden="true" />
-							</Link>
+						<div className="flex items-center gap-1.5 md:hidden">
+							{learner ? (
+								<>
+									<Link
+										to="/notifications"
+										aria-label="Notifications inbox"
+										className="inline-flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10"
+									>
+										<Bell className="size-5" aria-hidden="true" />
+									</Link>
+									<Link
+										to="/profile"
+										aria-label="Learner profile"
+										className="inline-flex size-10 items-center justify-center rounded-full bg-pink-brand text-xs font-bold text-[#160b24]"
+									>
+										{learner.initials}
+									</Link>
+									<button
+										type="button"
+										onClick={async () => {
+											await signOut();
+											void navigate({ to: "/" });
+										}}
+										aria-label="Sign out"
+										className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white"
+									>
+										<LogOut className="size-4" aria-hidden="true" />
+									</button>
+								</>
+							) : (
+								<>
+									<Link
+										to="/courses"
+										aria-label="Browse courses"
+										className="inline-flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10"
+									>
+										<Search className="size-5" aria-hidden="true" />
+									</Link>
+									<Link
+										to="/login"
+										aria-label="Learner sign in"
+										className="inline-flex size-11 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10"
+									>
+										<User className="size-4" aria-hidden="true" />
+									</Link>
+								</>
+							)}
 						</div>
 					</div>
 				</header>
 
-				<main className="flex-1">
+				<main className="flex-1 pb-20 md:pb-0">
 					<motion.div
 						key={pathname}
 						initial={prefersReduced ? false : { opacity: 0, y: 10 }}
@@ -176,8 +196,88 @@ function CoursesRootLayout() {
 					</motion.div>
 				</main>
 
-				{/* Deep Plum-Obsidian Structured Footer (Maven 4-Column Rhythm) */}
-				<footer className="bg-[#160b24] text-white">
+				{/* Native-App Sticky Mobile Bottom Tab Bar (md:hidden) */}
+				{!pathname.startsWith("/learn/") && (
+					<nav
+						aria-label="Mobile app navigation"
+						className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-canvas/95 px-2 pt-1.5 backdrop-blur-lg pb-safe md:hidden"
+					>
+						<div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+							{(learner
+								? ([
+										{
+											to: "/dashboard",
+											label: "Learning",
+											icon: BookOpen,
+											match: "/dashboard",
+										},
+										{
+											to: "/courses",
+											label: "Cohorts",
+											icon: Compass,
+											match: "/courses",
+										},
+										{
+											to: "/notifications",
+											label: "Inbox",
+											icon: Bell,
+											match: "/notifications",
+										},
+										{
+											to: "/profile",
+											label: "Profile",
+											icon: User,
+											match: "/profile",
+										},
+									] as const)
+								: ([
+										{ to: "/", label: "Home", icon: Home, match: "/" },
+										{
+											to: "/courses",
+											label: "Cohorts",
+											icon: Compass,
+											match: "/courses",
+										},
+										{
+											to: "/login",
+											label: "Sign In",
+											icon: LogIn,
+											match: "/login",
+										},
+										{
+											to: "/register",
+											label: "Join",
+											icon: UserPlus,
+											match: "/register",
+										},
+									] as const)
+							).map((item) => {
+								const Icon = item.icon;
+								const active =
+									item.match === "/"
+										? pathname === "/"
+										: pathname.startsWith(item.match);
+								return (
+									<Link
+										key={item.to}
+										to={item.to}
+										className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition-colors ${
+											active
+												? "bg-[#f3eff8] text-purple-deep"
+												: "text-ink-muted hover:text-ink"
+										}`}
+									>
+										<Icon className="size-5" aria-hidden="true" />
+										<span>{item.label}</span>
+									</Link>
+								);
+							})}
+						</div>
+					</nav>
+				)}
+
+				{/* Desktop Structured Footer (hidden on mobile for native-app feel) */}
+				<footer className="hidden bg-[#160b24] text-white md:block">
 					<div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
 						<div className="mb-12 flex items-center">
 							<BrandLogo variant="light" className="h-24 sm:h-28" />
@@ -214,22 +314,45 @@ function CoursesRootLayout() {
 									Learner Access
 								</p>
 								<ul className="space-y-2 text-sm text-white/65">
-									<li>
-										<Link
-											to="/login"
-											className="inline-flex min-h-10 items-center hover:text-pink-brand"
-										>
-											Learner Sign In
-										</Link>
-									</li>
-									<li>
-										<Link
-											to="/register"
-											className="inline-flex min-h-10 items-center hover:text-pink-brand"
-										>
-											Create Verified Account
-										</Link>
-									</li>
+									{learner ? (
+										<>
+											<li>
+												<Link
+													to="/dashboard"
+													className="inline-flex min-h-10 items-center hover:text-pink-brand"
+												>
+													My Learning Dashboard
+												</Link>
+											</li>
+											<li>
+												<Link
+													to="/profile"
+													className="inline-flex min-h-10 items-center hover:text-pink-brand"
+												>
+													My Profile &amp; Preferences
+												</Link>
+											</li>
+										</>
+									) : (
+										<>
+											<li>
+												<Link
+													to="/login"
+													className="inline-flex min-h-10 items-center hover:text-pink-brand"
+												>
+													Learner Sign In
+												</Link>
+											</li>
+											<li>
+												<Link
+													to="/register"
+													className="inline-flex min-h-10 items-center hover:text-pink-brand"
+												>
+													Create Verified Account
+												</Link>
+											</li>
+										</>
+									)}
 								</ul>
 							</div>
 
@@ -246,17 +369,20 @@ function CoursesRootLayout() {
 
 							<div className="space-y-3">
 								<p className="font-heading text-sm font-semibold text-white">
-									Ready to join a cohort?
+									{learner ? "Continue Learning" : "Ready to join a cohort?"}
 								</p>
 								<p className="text-sm text-white/65">
-									Create a verified learner account to enroll in upcoming Nachee
-									Events cohorts.
+									{learner
+										? `Signed in as ${learner.name}. Pick up right where you left off in your cohorts.`
+										: "Create a verified learner account to enroll in upcoming Nachee Events cohorts."}
 								</p>
 								<Link
-									to="/register"
+									to={learner ? "/dashboard" : "/register"}
 									className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-[#160b24] transition-colors hover:bg-pink-brand"
 								>
-									<span>Create Account</span>
+									<span>
+										{learner ? "Go to My Learning" : "Create Account"}
+									</span>
 									<ArrowRight className="size-4" />
 								</Link>
 							</div>

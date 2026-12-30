@@ -2,6 +2,8 @@ import { type JobsOptions, Queue, Worker } from "bullmq";
 import IORedis from "ioredis";
 
 export const QUEUE_NAMES = {
+	/** Consolidated single-queue mode for Upstash Free ($0/mo, keeps idle commands < 170k/mo). */
+	CONSOLIDATED: "nachee-jobs",
 	FINANCIAL_OBLIGATIONS: "financial-obligations",
 	EMAILS: "emails",
 	PUBLIC_PROJECTIONS: "public-projections",
@@ -71,9 +73,10 @@ export function createBoundedWorker(params: {
 		{
 			connection,
 			concurrency: params.concurrency ?? 2,
-			// Higher drainDelay conserves Upstash free-tier commands when idle
-			drainDelay: 30_000,
-			stalledInterval: 120_000,
+			// 60s drainDelay + 5m stalledInterval keeps a single worker queue well under
+			// Upstash Free's 500k commands/month cap (~86k–170k/mo idle).
+			drainDelay: 60_000,
+			stalledInterval: 300_000,
 		},
 	);
 }

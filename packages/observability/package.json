@@ -1,4 +1,4 @@
-﻿{
+{
 	"name": "@nachee/observability",
 	"version": "0.0.0",
 	"private": true,
@@ -9,6 +9,11 @@
 	"scripts": {
 		"build": "tsc --noEmit",
 		"typecheck": "tsc --noEmit",
-		"test": "bun -e \"console.log(\u0027No tests yet\u0027)\""
+		"test": "bun -e \"console.log('No tests yet')\""
+	},
+	"dependencies": {
+		"@opentelemetry/api": "1.10.0",
+		"@sentry/node": "11.30.0",
+		"pino": "10.4.0"
 	}
 }

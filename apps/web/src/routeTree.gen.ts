@@ -27,9 +27,11 @@ import { Route as AdminFaqsRouteImport } from './routes/admin/faqs'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminMediaRouteImport } from './routes/admin/media'
 import { Route as AdminNavigationRouteImport } from './routes/admin/navigation'
+import { Route as AdminNotificationsRouteImport } from './routes/admin/notifications'
 import { Route as AdminPagesRouteImport } from './routes/admin/pages'
 import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
 import { Route as AdminServicesRouteImport } from './routes/admin/services'
+import { Route as AdminSystemRouteImport } from './routes/admin/system'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as AdminWorksRouteImport } from './routes/admin/works'
 import { Route as BookingsTokenRouteImport } from './routes/bookings/$token'
@@ -134,6 +136,11 @@ const AdminNavigationRoute = AdminNavigationRouteImport.update({
   path: '/navigation',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminPagesRoute = AdminPagesRouteImport.update({
   id: '/pages',
   path: '/pages',
@@ -147,6 +154,11 @@ const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
 const AdminServicesRoute = AdminServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSystemRoute = AdminSystemRouteImport.update({
+  id: '/system',
+  path: '/system',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
@@ -233,9 +245,11 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/navigation': typeof AdminNavigationRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/pages': typeof AdminPagesRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/services': typeof AdminServicesRoute
+  '/admin/system': typeof AdminSystemRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/works': typeof AdminWorksRoute
   '/bookings/$token': typeof BookingsTokenRoute
@@ -268,9 +282,11 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/navigation': typeof AdminNavigationRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/pages': typeof AdminPagesRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/services': typeof AdminServicesRoute
+  '/admin/system': typeof AdminSystemRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/works': typeof AdminWorksRoute
   '/bookings/$token': typeof BookingsTokenRoute
@@ -305,9 +321,11 @@ export interface FileRoutesById {
   '/admin/login': typeof AdminLoginRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/navigation': typeof AdminNavigationRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/pages': typeof AdminPagesRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/services': typeof AdminServicesRoute
+  '/admin/system': typeof AdminSystemRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/works': typeof AdminWorksRoute
   '/bookings/$token': typeof BookingsTokenRoute
@@ -343,9 +361,11 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/media'
     | '/admin/navigation'
+    | '/admin/notifications'
     | '/admin/pages'
     | '/admin/payments'
     | '/admin/services'
+    | '/admin/system'
     | '/admin/users'
     | '/admin/works'
     | '/bookings/$token'
@@ -378,9 +398,11 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/media'
     | '/admin/navigation'
+    | '/admin/notifications'
     | '/admin/pages'
     | '/admin/payments'
     | '/admin/services'
+    | '/admin/system'
     | '/admin/users'
     | '/admin/works'
     | '/bookings/$token'
@@ -414,9 +436,11 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/media'
     | '/admin/navigation'
+    | '/admin/notifications'
     | '/admin/pages'
     | '/admin/payments'
     | '/admin/services'
+    | '/admin/system'
     | '/admin/users'
     | '/admin/works'
     | '/bookings/$token'
@@ -582,6 +606,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminNavigationRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/notifications': {
+      id: '/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/pages': {
       id: '/admin/pages'
       path: '/pages'
@@ -601,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/admin/services'
       preLoaderRoute: typeof AdminServicesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/system': {
+      id: '/admin/system'
+      path: '/system'
+      fullPath: '/admin/system'
+      preLoaderRoute: typeof AdminSystemRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/users': {
@@ -708,9 +746,11 @@ interface AdminRouteRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   AdminMediaRoute: typeof AdminMediaRoute
   AdminNavigationRoute: typeof AdminNavigationRoute
+  AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminPagesRoute: typeof AdminPagesRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminServicesRoute: typeof AdminServicesRoute
+  AdminSystemRoute: typeof AdminSystemRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminWorksRoute: typeof AdminWorksRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -727,9 +767,11 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   AdminMediaRoute: AdminMediaRoute,
   AdminNavigationRoute: AdminNavigationRoute,
+  AdminNotificationsRoute: AdminNotificationsRoute,
   AdminPagesRoute: AdminPagesRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminServicesRoute: AdminServicesRoute,
+  AdminSystemRoute: AdminSystemRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminWorksRoute: AdminWorksRoute,
   AdminIndexRoute: AdminIndexRoute,

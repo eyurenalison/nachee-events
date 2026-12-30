@@ -1,4 +1,4 @@
-export { asc, desc, eq, ne, sql } from "drizzle-orm";
+export { and, asc, desc, eq, lt, ne, sql } from "drizzle-orm";
 export * from "./client.js";
 export * from "./schema/index.js";
 export {
