@@ -15,6 +15,7 @@ export interface LessonItem {
 	type: LessonType;
 	durationMinutes: number;
 	description: string;
+	videoAssetId?: string;
 	videoFileName?: string;
 	videoPreviewUrl?: string;
 	videoStatus: "none" | "uploaded" | "ready_720p";

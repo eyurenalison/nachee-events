@@ -12,13 +12,18 @@ import {
 	type UploadedLocalMedia,
 	usePagination,
 } from "@nachee/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
+	AlertTriangle,
 	Archive,
+	CheckCircle2,
+	Clock,
 	Cpu,
 	Eye,
 	Film,
 	HardDrive,
+	Loader2,
 	MoreHorizontal,
 	RefreshCw,
 	ShieldAlert,
@@ -30,74 +35,71 @@ import { apiFetch } from "@/lib/api";
 
 const R2_FREE_CAP_BYTES = 10 * 1024 * 1024 * 1024; // 10 GiB shared cap
 
-interface MediaAssetRow {
+interface ApiMediaAsset {
 	id: string;
-	filename: string;
-	previewUrl: string;
+	bucket: string;
+	storageKey: string;
+	publicUrl: string | null;
+	fileName: string;
 	mimeType: string;
 	sizeBytes: number;
-	usageRefCount: number;
-	status: "ready" | "archived";
+	status: string;
 	altText: string;
+	isReferenced: boolean;
+	createdAt: string;
 }
 
-const INITIAL_ASSETS: MediaAssetRow[] = [
-	{
-		id: "asset-1",
-		filename: "hero-luxury-bright.jpg",
-		previewUrl: "/images/hero-luxury-bright.jpg",
-		mimeType: "image/jpeg",
-		sizeBytes: 412_000,
-		usageRefCount: 2,
-		status: "ready",
-		altText: "Sunlit grand wedding reception floral tablescape",
-	},
-	{
-		id: "asset-2",
-		filename: "editorial-cake-bright.jpg",
-		previewUrl: "/images/editorial-cake-bright.jpg",
-		mimeType: "image/jpeg",
-		sizeBytes: 358_000,
-		usageRefCount: 1,
-		status: "ready",
-		altText: "Sculptural three-tier matte celebration cake",
-	},
-	{
-		id: "asset-3",
-		filename: "story-corporate.jpg",
-		previewUrl: "/images/story-corporate.jpg",
-		mimeType: "image/jpeg",
-		sizeBytes: 294_000,
-		usageRefCount: 0,
-		status: "ready",
-		altText: "Executive gala lounge lighting and staging",
-	},
-	{
-		id: "asset-4",
-		filename: "story-wedding.jpg",
-		previewUrl: "/images/story-wedding.jpg",
-		mimeType: "image/jpeg",
-		sizeBytes: 325_000,
-		usageRefCount: 1,
-		status: "ready",
-		altText: "Blush rose editorial tablescape",
-	},
-	{
-		id: "asset-5",
-		filename: "story-studio.jpg",
-		previewUrl: "/images/story-studio.jpg",
-		mimeType: "image/jpeg",
-		sizeBytes: 280_000,
-		usageRefCount: 0,
-		status: "ready",
-		altText: "Sunlit studio cake and floral preparation",
-	},
-];
+interface MediaAssetsResponse {
+	items: ApiMediaAsset[];
+	quota: {
+		usedBytes: number;
+		capBytes: number;
+		usagePercent: number;
+		remainingBytes: number;
+		alertLevel: "ok" | "warning_70" | "critical_85" | "cap_reached";
+		uploadsAllowed: boolean;
+	};
+	r2LiveConfigured: boolean;
+}
+
+interface MediaJobItem {
+	id: string;
+	mediaAssetId: string;
+	jobType: string;
+	status: string;
+	cloudRunExecutionId: string | null;
+	progressPercent: number;
+	errorMessage: string | null;
+	createdAt: string;
+	completedAt: string | null;
+	fileName: string | null;
+	mimeType: string | null;
+	sizeBytes: number | null;
+	bucket: string | null;
+}
+
+interface MediaJobsResponse {
+	items: MediaJobItem[];
+	transcoderBackend: "github_actions" | "cloud_run" | "sandbox";
+}
 
 function formatBytes(bytes: number): string {
 	if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
 	if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(2)} MiB`;
-	return `${(bytes / 1024).toFixed(1)} KiB`;
+	return `${Math.max(1, Math.round(bytes / 1024))} KiB`;
+}
+
+function formatTimestamp(iso: string): string {
+	try {
+		return new Date(iso).toLocaleString(undefined, {
+			month: "short",
+			day: "numeric",
+			hour: "2-digit",
+			minute: "2-digit",
+		});
+	} catch {
+		return iso;
+	}
 }
 
 const ENCODING_PROFILES = [
@@ -132,38 +134,68 @@ const ENCODING_PROFILES = [
 ] as const;
 
 function AdminMediaPage() {
+	const queryClient = useQueryClient();
 	const [mediaTab, setMediaTab] = useState<"assets" | "jobs" | "profiles">(
 		"assets",
 	);
-	const [assets, setAssets] = useState<MediaAssetRow[]>(INITIAL_ASSETS);
-	const [archiveTarget, setArchiveTarget] = useState<MediaAssetRow | null>(
+	const [archiveTarget, setArchiveTarget] = useState<ApiMediaAsset | null>(
 		null,
 	);
-	const [previewTarget, setPreviewTarget] = useState<MediaAssetRow | null>(
+	const [previewTarget, setPreviewTarget] = useState<ApiMediaAsset | null>(
 		null,
 	);
 
+	// Live Media Assets + R2 Quota (manual/invalidation refresh — zero polling)
+	const assetsQuery = useQuery({
+		queryKey: ["admin", "media", "assets"],
+		queryFn: () => apiFetch<MediaAssetsResponse>("/v1/admin/media"),
+		staleTime: 60_000,
+		refetchOnWindowFocus: false,
+	});
+
+	// Live Processing Jobs (loaded when viewing Jobs tab or manually refreshed — zero polling)
+	const jobsQuery = useQuery({
+		queryKey: ["admin", "media", "jobs"],
+		queryFn: () => apiFetch<MediaJobsResponse>("/v1/admin/media/jobs"),
+		staleTime: 60_000,
+		refetchOnWindowFocus: false,
+	});
+
+	const assets = assetsQuery.data?.items ?? [];
+	const jobs = jobsQuery.data?.items ?? [];
 	const pagination = usePagination(assets, 6);
 
-	const usedBytes = assets
-		.filter((a) => a.status !== "archived")
-		.reduce((sum, a) => sum + a.sizeBytes, 0);
-	const usedPercent = Math.min(100, (usedBytes / R2_FREE_CAP_BYTES) * 100);
+	const usedBytes = assetsQuery.data?.quota.usedBytes ?? 0;
+	const capBytes = assetsQuery.data?.quota.capBytes ?? R2_FREE_CAP_BYTES;
+	const remainingBytes =
+		assetsQuery.data?.quota.remainingBytes ?? Math.max(0, capBytes - usedBytes);
+	const usedPercent = Math.min(
+		100,
+		assetsQuery.data?.quota.usagePercent ?? (usedBytes / capBytes) * 100,
+	);
+	const alertLevel = assetsQuery.data?.quota.alertLevel ?? "ok";
 	const quotaStatus =
-		usedPercent >= 100
+		alertLevel === "cap_reached"
 			? "Cap Reached"
-			: usedPercent >= 85
+			: alertLevel === "critical_85"
 				? "85% Warning"
-				: usedPercent >= 70
+				: alertLevel === "warning_70"
 					? "70% Notice"
 					: "Healthy";
 
+	const transcoderLabel =
+		jobsQuery.data?.transcoderBackend === "github_actions"
+			? "GitHub Actions On-Demand Transcoder"
+			: jobsQuery.data?.transcoderBackend === "cloud_run"
+				? "Google Cloud Run Video Jobs"
+				: "Local Sandbox Transcoder";
+
 	async function handleDeviceUpload(files: UploadedLocalMedia[]) {
-		const added: MediaAssetRow[] = [];
 		let projected = usedBytes;
+		let uploadedCount = 0;
 
 		for (const media of files) {
-			if (projected + media.sizeBytes > R2_FREE_CAP_BYTES) {
+			if (projected + media.sizeBytes > capBytes) {
 				toast.error(
 					`"${media.name}" exceeds the 10 GiB R2 Standard free-tier storage cap.`,
 				);
@@ -172,48 +204,66 @@ function AdminMediaPage() {
 			projected += media.sizeBytes;
 
 			try {
-				await apiFetch("/v1/admin/media/uploads/init", {
+				const initRes = await apiFetch<{
+					asset: { id: string };
+					upload: { presignedUrl: string; mode: "r2_live" | "local_sandbox" };
+				}>("/v1/admin/media/uploads/init", {
 					method: "POST",
 					body: JSON.stringify({
-						filename: media.name,
+						fileName: media.name,
 						mimeType: media.mimeType,
 						sizeBytes: media.sizeBytes,
-						purpose: "public_media",
+						bucket: "public",
 						altText: media.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
 					}),
 				});
-			} catch {
-				// Local preview fallback when R2 env / Admin MFA isn't active
-			}
 
-			added.push({
-				id: `asset-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-				filename: media.name,
-				previewUrl: media.previewUrl,
-				mimeType: media.mimeType,
-				sizeBytes: media.sizeBytes,
-				usageRefCount: 0,
-				status: "ready",
-				altText: media.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
-			});
+				if (initRes.upload.mode === "r2_live") {
+					const putRes = await fetch(initRes.upload.presignedUrl, {
+						method: "PUT",
+						headers: { "Content-Type": media.mimeType },
+						body: media.file,
+					});
+					if (!putRes.ok) {
+						throw new Error(`R2 upload failed (HTTP ${putRes.status})`);
+					}
+				}
+
+				await apiFetch(`/v1/admin/media/uploads/${initRes.asset.id}/complete`, {
+					method: "POST",
+					body: JSON.stringify({
+						altText: media.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
+					}),
+				});
+
+				uploadedCount += 1;
+			} catch (err) {
+				toast.error(
+					err instanceof Error
+						? err.message
+						: `Failed to upload "${media.name}".`,
+				);
+			}
 		}
 
-		if (added.length > 0) {
-			setAssets((prev) => [...added, ...prev]);
+		if (uploadedCount > 0) {
+			await queryClient.invalidateQueries({
+				queryKey: ["admin", "media", "assets"],
+			});
 			pagination.setPage(1);
 			toast.success(
-				added.length === 1
-					? `"${added[0]?.filename}" uploaded from your device.`
-					: `${added.length} files uploaded from your device.`,
+				uploadedCount === 1
+					? "File uploaded to Cloudflare R2."
+					: `${uploadedCount} files uploaded to Cloudflare R2.`,
 			);
 		}
 	}
 
 	async function confirmArchive() {
 		if (!archiveTarget) return;
-		if (archiveTarget.usageRefCount > 0) {
+		if (archiveTarget.isReferenced) {
 			toast.error(
-				`Cannot archive "${archiveTarget.filename}": currently used in ${archiveTarget.usageRefCount} published item(s).`,
+				`Cannot archive "${archiveTarget.fileName}": currently referenced by published content.`,
 			);
 			return;
 		}
@@ -221,15 +271,16 @@ function AdminMediaPage() {
 			await apiFetch(`/v1/admin/media/${archiveTarget.id}/archive`, {
 				method: "POST",
 			});
-		} catch {
-			// Local preview fallback
+			await queryClient.invalidateQueries({
+				queryKey: ["admin", "media", "assets"],
+			});
+			toast.success(`"${archiveTarget.fileName}" archived.`);
+			setArchiveTarget(null);
+		} catch (err) {
+			toast.error(
+				err instanceof Error ? err.message : "Failed to archive media asset.",
+			);
 		}
-		setAssets((prev) =>
-			prev.map((a) =>
-				a.id === archiveTarget.id ? { ...a, status: "archived" } : a,
-			),
-		);
-		toast.success(`"${archiveTarget.filename}" archived.`);
 	}
 
 	return (
@@ -257,18 +308,31 @@ function AdminMediaPage() {
 							R2 Standard Shared Cap (10 GiB)
 						</span>
 						<span className="text-mono-meta uppercase text-purple-brand">
-							{quotaStatus}
+							{assetsQuery.isLoading ? "Checking…" : quotaStatus}
 						</span>
 					</div>
 					<div className="h-2.5 w-full overflow-hidden bg-border-subtle">
 						<div
-							className="h-full bg-purple-deep transition-all"
-							style={{ width: `${Math.max(1, usedPercent)}%` }}
+							className={`h-full transition-all ${
+								alertLevel === "cap_reached"
+									? "bg-rose-600"
+									: alertLevel === "critical_85"
+										? "bg-amber-600"
+										: "bg-purple-deep"
+							}`}
+							style={{
+								width: `${Math.max(usedBytes > 0 ? 2 : 0, usedPercent)}%`,
+							}}
 						/>
 					</div>
-					<div className="flex items-center justify-between text-xs text-ink-muted">
+					<div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
 						<span>Used: {formatBytes(usedBytes)}</span>
-						<span>Cap: 10.00 GiB (Alerts at 70% &amp; 85%)</span>
+						<span>
+							{assetsQuery.data?.r2LiveConfigured
+								? "Live R2 Connected"
+								: "Sandbox Mode"}{" "}
+							· Alerts at 70% &amp; 85%
+						</span>
 					</div>
 				</div>
 			</div>
@@ -282,7 +346,11 @@ function AdminMediaPage() {
 							label: `Media Assets (${assets.length})`,
 							icon: Film,
 						},
-						{ id: "jobs", label: "Processing Jobs", icon: Cpu },
+						{
+							id: "jobs",
+							label: `Processing Jobs (${jobs.length})`,
+							icon: Cpu,
+						},
 						{ id: "profiles", label: "Encoding Profiles", icon: Sliders },
 					] as const
 				).map((t) => {
@@ -309,23 +377,14 @@ function AdminMediaPage() {
 				<>
 					{/* Sleek Resumable Chunked Video Uploader + Live Transcoding Pipeline */}
 					<ResumableVideoUploader
-						remainingQuotaBytes={Math.max(0, R2_FREE_CAP_BYTES - usedBytes)}
-						onVideoReady={(video) => {
-							setAssets((prev) => [
-								{
-									id: video.id,
-									filename: video.filename,
-									previewUrl: video.previewUrl,
-									mimeType: video.mimeType,
-									sizeBytes: video.sizeBytes,
-									usageRefCount: 0,
-									status: "ready",
-									altText: video.filename
-										.replace(/\.[^.]+$/, "")
-										.replace(/[-_]+/g, " "),
-								},
-								...prev,
-							]);
+						remainingQuotaBytes={remainingBytes}
+						onVideoReady={() => {
+							void queryClient.invalidateQueries({
+								queryKey: ["admin", "media", "assets"],
+							});
+							void queryClient.invalidateQueries({
+								queryKey: ["admin", "media", "jobs"],
+							});
 							pagination.setPage(1);
 						}}
 					/>
@@ -335,6 +394,7 @@ function AdminMediaPage() {
 						<MediaUploadField
 							label="Quick Photo Upload (CMS & Gallery Images)"
 							hint="Select one or multiple JPG, PNG, or WebP photos from your device"
+							accept="image/jpeg,image/png,image/webp"
 							multiple
 							onFileSelected={() => {}}
 							onMultipleSelected={(files) => void handleDeviceUpload(files)}
@@ -343,108 +403,170 @@ function AdminMediaPage() {
 
 					{/* Asset Inventory Table with Ellipsis (...) Actions + Pagination */}
 					<div className="border border-border-subtle bg-canvas">
-						<div className="overflow-x-auto">
-							<table className="w-full text-left text-sm">
-								<thead className="border-b border-border-subtle bg-editorial text-xs uppercase tracking-wider text-ink-muted">
-									<tr>
-										<th className="px-4 py-3">Preview</th>
-										<th className="px-4 py-3">Asset</th>
-										<th className="hidden px-4 py-3 sm:table-cell">Type</th>
-										<th className="px-4 py-3">Size</th>
-										<th className="hidden px-4 py-3 md:table-cell">Usage</th>
-										<th className="px-4 py-3">Status</th>
-										<th className="px-4 py-3 text-right">Actions</th>
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border-subtle">
-									{pagination.pageItems.map((asset) => (
-										<tr key={asset.id} className="hover:bg-editorial/50">
-											<td className="px-4 py-3">
-												<img
-													src={asset.previewUrl}
-													alt={asset.altText}
-													className="h-10 w-14 border border-border-subtle object-cover"
-												/>
-											</td>
-											<td className="px-4 py-3">
-												<p className="font-semibold text-ink">
-													{asset.filename}
-												</p>
-												<p className="line-clamp-1 text-xs text-ink-muted">
-													{asset.altText}
-												</p>
-											</td>
-											<td className="hidden px-4 py-3 font-mono text-xs text-ink-secondary sm:table-cell">
-												{asset.mimeType}
-											</td>
-											<td className="px-4 py-3 font-mono text-xs text-ink-secondary">
-												{formatBytes(asset.sizeBytes)}
-											</td>
-											<td className="hidden px-4 py-3 md:table-cell">
-												{asset.usageRefCount > 0 ? (
-													<span className="inline-flex items-center gap-1 text-xs font-medium text-purple-brand">
-														<ShieldAlert className="size-3.5" />
-														{asset.usageRefCount} active ref(s)
-													</span>
-												) : (
-													<span className="text-xs text-ink-muted">Unused</span>
-												)}
-											</td>
-											<td className="px-4 py-3">
-												<span
-													className={`text-mono-meta inline-flex px-2 py-0.5 uppercase ${
-														asset.status === "ready"
-															? "bg-blush text-purple-deep"
-															: "bg-editorial text-ink-muted"
-													}`}
-												>
-													{asset.status}
-												</span>
-											</td>
-											<td className="px-4 py-3 text-right">
-												<DropdownMenu>
-													<DropdownMenuTrigger asChild>
-														<button
-															type="button"
-															aria-label={`Actions for ${asset.filename}`}
-															className="inline-flex size-10 items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink cursor-pointer"
-														>
-															<MoreHorizontal className="size-4" />
-														</button>
-													</DropdownMenuTrigger>
-													<DropdownMenuContent align="end">
-														<DropdownMenuItem
-															onSelect={() => setPreviewTarget(asset)}
-														>
-															<Eye className="size-4 text-purple-brand" />
-															Preview Media
-														</DropdownMenuItem>
-														<DropdownMenuSeparator />
-														<DropdownMenuItem
-															disabled={asset.status === "archived"}
-															onSelect={() => setArchiveTarget(asset)}
-														>
-															<Archive className="size-4 text-rose-700" />
-															Archive Asset
-														</DropdownMenuItem>
-													</DropdownMenuContent>
-												</DropdownMenu>
-											</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
+						<div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+							<p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+								Stored Media Assets ({assets.length})
+							</p>
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								onClick={() => {
+									void assetsQuery.refetch();
+									toast.success("Media library refreshed.");
+								}}
+							>
+								<RefreshCw
+									className={`mr-1.5 size-3.5 ${assetsQuery.isFetching ? "animate-spin" : ""}`}
+								/>
+								Refresh
+							</Button>
 						</div>
 
-						<PaginationBar
-							page={pagination.page}
-							totalItems={pagination.totalItems}
-							pageSize={pagination.pageSize}
-							onPageChange={pagination.setPage}
-							onPageSizeChange={pagination.setPageSize}
-							pageSizeOptions={[6, 10, 20]}
-							itemLabel="media files"
-						/>
+						{assetsQuery.isLoading ? (
+							<div className="flex items-center justify-center gap-2 p-10 text-sm text-ink-muted">
+								<Loader2 className="size-4 animate-spin text-purple-brand" />
+								Loading media assets…
+							</div>
+						) : assets.length === 0 ? (
+							<div className="p-10 text-center">
+								<Film className="mx-auto size-8 text-ink-muted" />
+								<p className="mt-2 text-sm font-semibold text-ink">
+									No media assets uploaded yet
+								</p>
+								<p className="mt-1 text-xs text-ink-secondary">
+									Upload a course video or gallery photo above to store it in
+									Cloudflare R2.
+								</p>
+							</div>
+						) : (
+							<>
+								<div className="overflow-x-auto">
+									<table className="w-full text-left text-sm">
+										<thead className="border-b border-border-subtle bg-editorial text-xs uppercase tracking-wider text-ink-muted">
+											<tr>
+												<th className="px-4 py-3">Preview</th>
+												<th className="px-4 py-3">Asset</th>
+												<th className="hidden px-4 py-3 sm:table-cell">
+													Bucket &amp; Type
+												</th>
+												<th className="px-4 py-3">Size</th>
+												<th className="hidden px-4 py-3 md:table-cell">
+													Usage
+												</th>
+												<th className="px-4 py-3">Status</th>
+												<th className="px-4 py-3 text-right">Actions</th>
+											</tr>
+										</thead>
+										<tbody className="divide-y divide-border-subtle">
+											{pagination.pageItems.map((asset) => {
+												const isVideo = asset.mimeType.startsWith("video/");
+												return (
+													<tr key={asset.id} className="hover:bg-editorial/50">
+														<td className="px-4 py-3">
+															{isVideo || !asset.publicUrl ? (
+																<div className="flex h-10 w-14 items-center justify-center border border-border-subtle bg-stage text-white">
+																	<Film className="size-4" />
+																</div>
+															) : (
+																<img
+																	src={asset.publicUrl}
+																	alt={asset.altText || asset.fileName}
+																	className="h-10 w-14 border border-border-subtle object-cover"
+																/>
+															)}
+														</td>
+														<td className="px-4 py-3">
+															<p className="font-semibold text-ink">
+																{asset.fileName}
+															</p>
+															<p className="line-clamp-1 text-xs text-ink-muted">
+																{asset.altText || asset.storageKey}
+															</p>
+														</td>
+														<td className="hidden px-4 py-3 font-mono text-xs text-ink-secondary sm:table-cell">
+															<span className="block">{asset.bucket}</span>
+															<span className="text-[11px] text-ink-muted">
+																{asset.mimeType}
+															</span>
+														</td>
+														<td className="px-4 py-3 font-mono text-xs text-ink-secondary">
+															{formatBytes(asset.sizeBytes)}
+														</td>
+														<td className="hidden px-4 py-3 md:table-cell">
+															{asset.isReferenced ? (
+																<span className="inline-flex items-center gap-1 text-xs font-medium text-purple-brand">
+																	<ShieldAlert className="size-3.5" />
+																	Referenced
+																</span>
+															) : (
+																<span className="text-xs text-ink-muted">
+																	Unused
+																</span>
+															)}
+														</td>
+														<td className="px-4 py-3">
+															<span
+																className={`text-mono-meta inline-flex px-2 py-0.5 uppercase ${
+																	asset.status === "ready"
+																		? "bg-emerald-50 text-emerald-800"
+																		: asset.status === "processing"
+																			? "bg-blush text-purple-deep"
+																			: asset.status === "failed"
+																				? "bg-rose-50 text-rose-700"
+																				: "bg-editorial text-ink-muted"
+																}`}
+															>
+																{asset.status}
+															</span>
+														</td>
+														<td className="px-4 py-3 text-right">
+															<DropdownMenu>
+																<DropdownMenuTrigger asChild>
+																	<button
+																		type="button"
+																		aria-label={`Actions for ${asset.fileName}`}
+																		className="inline-flex size-10 items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink cursor-pointer"
+																	>
+																		<MoreHorizontal className="size-4" />
+																	</button>
+																</DropdownMenuTrigger>
+																<DropdownMenuContent align="end">
+																	<DropdownMenuItem
+																		onSelect={() => setPreviewTarget(asset)}
+																	>
+																		<Eye className="size-4 text-purple-brand" />
+																		Inspect Details
+																	</DropdownMenuItem>
+																	<DropdownMenuSeparator />
+																	<DropdownMenuItem
+																		disabled={asset.status === "archived"}
+																		onSelect={() => setArchiveTarget(asset)}
+																	>
+																		<Archive className="size-4 text-rose-700" />
+																		Archive Asset
+																	</DropdownMenuItem>
+																</DropdownMenuContent>
+															</DropdownMenu>
+														</td>
+													</tr>
+												);
+											})}
+										</tbody>
+									</table>
+								</div>
+
+								<PaginationBar
+									page={pagination.page}
+									totalItems={pagination.totalItems}
+									pageSize={pagination.pageSize}
+									onPageChange={pagination.setPage}
+									onPageSizeChange={pagination.setPageSize}
+									pageSizeOptions={[6, 10, 20]}
+									itemLabel="media files"
+								/>
+							</>
+						)}
 					</div>
 				</>
 			)}
@@ -453,28 +575,134 @@ function AdminMediaPage() {
 				<div className="space-y-4 border border-border-subtle bg-canvas p-6">
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div>
-							<h2 className="text-base font-bold text-ink">
-								On-Demand Cloud Run Video Jobs
+							<p className="text-mono-meta text-purple-brand">
+								{transcoderLabel}
+							</p>
+							<h2 className="mt-0.5 text-base font-bold text-ink">
+								On-Demand FFprobe &amp; 720p HLS Video Jobs
 							</h2>
 							<p className="text-xs text-ink-muted">
 								FFprobe stream-copies compliant 720p videos and transcodes
-								1080p/4K down to 720p HLS. Manual refresh only — zero polling.
+								1080p/4K down to 720p HLS. Manual refresh only — zero background
+								polling.
 							</p>
 						</div>
 						<Button
 							type="button"
 							size="sm"
 							variant="outline"
-							onClick={() => toast.success("Job statuses refreshed.")}
+							onClick={() => {
+								void jobsQuery.refetch();
+								toast.success("Processing jobs refreshed.");
+							}}
 						>
-							<RefreshCw className="mr-1.5 size-3.5" />
+							<RefreshCw
+								className={`mr-1.5 size-3.5 ${jobsQuery.isFetching ? "animate-spin" : ""}`}
+							/>
 							Refresh Jobs
 						</Button>
 					</div>
-					<div className="border border-border-subtle bg-editorial p-6 text-center text-sm text-ink-muted">
-						No active Cloud Run transcode jobs running. Upload a course video to
-						queue an on-demand FFprobe/FFmpeg job.
-					</div>
+
+					{jobsQuery.isLoading ? (
+						<div className="flex items-center justify-center gap-2 border border-border-subtle bg-editorial/40 p-8 text-sm text-ink-muted">
+							<Loader2 className="size-4 animate-spin text-purple-brand" />
+							Loading video processing jobs…
+						</div>
+					) : jobs.length === 0 ? (
+						<div className="border border-border-subtle bg-editorial/40 p-8 text-center text-sm text-ink-muted">
+							No transcode jobs recorded yet. Upload a private course video to
+							dispatch an on-demand FFprobe &amp; 720p HLS job.
+						</div>
+					) : (
+						<div className="overflow-x-auto border border-border-subtle">
+							<table className="w-full text-left text-sm">
+								<thead className="border-b border-border-subtle bg-editorial text-xs uppercase tracking-wider text-ink-muted">
+									<tr>
+										<th className="px-4 py-3">Video Asset</th>
+										<th className="px-4 py-3">Job Type</th>
+										<th className="px-4 py-3">Progress</th>
+										<th className="px-4 py-3">Status</th>
+										<th className="hidden px-4 py-3 md:table-cell">Updated</th>
+									</tr>
+								</thead>
+								<tbody className="divide-y divide-border-subtle">
+									{jobs.map((job) => (
+										<tr key={job.id} className="hover:bg-editorial/40">
+											<td className="px-4 py-3">
+												<p className="font-semibold text-ink">
+													{job.fileName ?? job.mediaAssetId}
+												</p>
+												{job.errorMessage ? (
+													<p className="mt-0.5 inline-flex items-center gap-1 text-xs text-rose-700">
+														<AlertTriangle className="size-3 shrink-0" />
+														{job.errorMessage}
+													</p>
+												) : (
+													<p className="font-mono text-[11px] text-ink-muted">
+														{job.sizeBytes ? formatBytes(job.sizeBytes) : "—"}
+														{job.cloudRunExecutionId
+															? ` · ${job.cloudRunExecutionId}`
+															: ""}
+													</p>
+												)}
+											</td>
+											<td className="px-4 py-3 font-mono text-xs text-ink-secondary">
+												{job.jobType}
+											</td>
+											<td className="px-4 py-3">
+												<div className="flex items-center gap-2">
+													<div className="h-2 w-24 overflow-hidden rounded-full bg-editorial">
+														<div
+															className={`h-full rounded-full ${
+																job.status === "ready"
+																	? "bg-emerald-600"
+																	: job.status === "failed" ||
+																			job.status === "quarantined"
+																		? "bg-rose-600"
+																		: "bg-purple-deep"
+															}`}
+															style={{ width: `${job.progressPercent}%` }}
+														/>
+													</div>
+													<span className="font-mono text-xs text-ink-muted">
+														{job.progressPercent}%
+													</span>
+												</div>
+											</td>
+											<td className="px-4 py-3">
+												<span
+													className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase ${
+														job.status === "ready"
+															? "bg-emerald-50 text-emerald-800"
+															: job.status === "processing"
+																? "bg-blush text-purple-deep"
+																: job.status === "failed" ||
+																		job.status === "quarantined"
+																	? "bg-rose-50 text-rose-700"
+																	: "bg-amber-50 text-amber-800"
+													}`}
+												>
+													{job.status === "ready" ? (
+														<CheckCircle2 className="size-3" />
+													) : job.status === "processing" ? (
+														<Loader2 className="size-3 animate-spin" />
+													) : job.status === "failed" ? (
+														<AlertTriangle className="size-3" />
+													) : (
+														<Clock className="size-3" />
+													)}
+													{job.status}
+												</span>
+											</td>
+											<td className="hidden px-4 py-3 font-mono text-xs text-ink-muted md:table-cell">
+												{formatTimestamp(job.completedAt ?? job.createdAt)}
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					)}
 				</div>
 			)}
 
@@ -533,37 +761,49 @@ function AdminMediaPage() {
 				title="Archive media asset?"
 				description={
 					archiveTarget
-						? `Archiving "${archiveTarget.filename}" removes it from active media pickers. Assets still used on published pages are automatically protected.`
+						? `Archiving "${archiveTarget.fileName}" removes it from active media pickers. Assets still used on published pages are automatically protected.`
 						: ""
 				}
 				detail={
-					archiveTarget && archiveTarget.usageRefCount > 0
-						? `Warning: This file is referenced by ${archiveTarget.usageRefCount} published item(s) and cannot be archived until unlinked.`
+					archiveTarget?.isReferenced
+						? "Warning: This file is currently referenced by published content and cannot be archived until unlinked."
 						: undefined
 				}
 				confirmLabel="Archive Asset"
 				onConfirm={confirmArchive}
 			/>
 
-			{/* Modern Media Preview Dialog */}
+			{/* Modern Media Inspect Dialog */}
 			<ConfirmDialog
 				open={Boolean(previewTarget)}
 				onOpenChange={(open) => {
 					if (!open) setPreviewTarget(null);
 				}}
 				tone="default"
-				title={previewTarget?.filename ?? "Media Preview"}
-				description={previewTarget?.altText ?? ""}
+				title={previewTarget?.fileName ?? "Media Asset Details"}
+				description={previewTarget?.altText || previewTarget?.storageKey || ""}
 				detail={
 					previewTarget && (
 						<div className="space-y-2">
-							<img
-								src={previewTarget.previewUrl}
-								alt={previewTarget.altText}
-								className="aspect-video w-full object-cover"
-							/>
+							{previewTarget.publicUrl &&
+							!previewTarget.mimeType.startsWith("video/") ? (
+								<img
+									src={previewTarget.publicUrl}
+									alt={previewTarget.altText || previewTarget.fileName}
+									className="aspect-video w-full object-cover"
+								/>
+							) : (
+								<div className="flex aspect-video w-full flex-col items-center justify-center gap-2 bg-stage text-white">
+									<Film className="size-8 text-blush" />
+									<span className="font-mono text-xs text-white/80">
+										{previewTarget.bucket === "private_source"
+											? "Private Course Video (Signed 720p HLS)"
+											: previewTarget.mimeType}
+									</span>
+								</div>
+							)}
 							<p className="font-mono text-[11px] text-ink-muted">
-								{previewTarget.mimeType} ·{" "}
+								{previewTarget.bucket} · {previewTarget.mimeType} ·{" "}
 								{formatBytes(previewTarget.sizeBytes)}
 							</p>
 						</div>

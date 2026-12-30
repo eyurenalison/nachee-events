@@ -773,6 +773,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/media/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List on-demand Cloud Run media processing jobs (manual refresh) */
+        get: operations["adminListMediaProcessingJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/media/jobs/{jobId}/status": {
         parameters: {
             query?: never;
@@ -1433,23 +1450,6 @@ export interface paths {
         };
         /** List MVP 720p active encoding profile and disabled future ABR profiles */
         get: operations["adminListEncodingProfiles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/media/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List on-demand Cloud Run media processing jobs (manual refresh) */
-        get: operations["adminListMediaProcessingJobs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2528,6 +2528,23 @@ export interface operations {
             };
         };
     };
+    adminListMediaProcessingJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     adminGetMediaJobStatus: {
         parameters: {
             query?: never;
@@ -3306,23 +3323,6 @@ export interface operations {
         };
     };
     adminListEncodingProfiles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    adminListMediaProcessingJobs: {
         parameters: {
             query?: never;
             header?: never;

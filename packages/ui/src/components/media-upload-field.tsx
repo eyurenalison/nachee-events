@@ -43,6 +43,9 @@ export function MediaUploadField({
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const [dragging, setDragging] = useState(false);
 	const [lastFileMeta, setLastFileMeta] = useState<string | null>(null);
+	const [lastMediaType, setLastMediaType] = useState<"photo" | "video" | null>(
+		null,
+	);
 
 	function processFiles(fileList: FileList | null) {
 		if (!fileList || fileList.length === 0) return;
@@ -58,6 +61,7 @@ export function MediaUploadField({
 		const first = parsed[0];
 		if (first) {
 			setLastFileMeta(`${first.name} (${formatFileSize(first.sizeBytes)})`);
+			setLastMediaType(first.mediaType);
 			onFileSelected(first);
 		}
 		if (multiple && onMultipleSelected && parsed.length > 0) {
@@ -75,7 +79,11 @@ export function MediaUploadField({
 	}
 
 	const isVideo =
-		currentPreviewUrl?.endsWith(".mp4") || currentPreviewUrl?.includes("video");
+		lastMediaType === "video" ||
+		currentPreviewUrl?.endsWith(".mp4") ||
+		currentPreviewUrl?.endsWith(".mov") ||
+		currentPreviewUrl?.endsWith(".webm") ||
+		currentPreviewUrl?.includes("video");
 
 	return (
 		<div className="space-y-2.5">
@@ -145,6 +153,7 @@ export function MediaUploadField({
 										type="button"
 										onClick={() => {
 											setLastFileMeta(null);
+											setLastMediaType(null);
 											onClear();
 										}}
 										className="inline-flex min-h-9 items-center gap-1 border border-border-subtle bg-canvas px-2.5 text-xs text-ink-muted hover:border-ink hover:text-ink cursor-pointer"
