@@ -142,6 +142,17 @@ function buildBetterAuthInstance(env: ServerEnv) {
 		},
 		advanced: {
 			useSecureCookies: env.NODE_ENV === "production",
+			// On *.onrender.com (Public Suffix List) without a shared custom COOKIE_DOMAIN,
+			// cross-origin SPA -> API cookies require SameSite=None + Secure.
+			// Once COOKIE_DOMAIN=.yourdomain.com is set, SameSite=Lax is used.
+			defaultCookieAttributes:
+				env.NODE_ENV === "production" && !env.COOKIE_DOMAIN
+					? {
+							sameSite: "none",
+							secure: true,
+							httpOnly: true,
+						}
+					: undefined,
 			crossSubDomainCookies: env.COOKIE_DOMAIN
 				? {
 						enabled: true,

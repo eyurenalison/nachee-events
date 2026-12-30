@@ -12,6 +12,7 @@
 	"scripts": {
 		"build": "tsc",
 		"typecheck": "tsc --noEmit",
+		"migrate": "bun run src/migrate.ts",
 		"seed": "bun run src/seed.ts",
 		"test": "bun -e \"console.log('No tests yet')\""
 	},
