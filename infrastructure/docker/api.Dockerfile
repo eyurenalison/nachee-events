@@ -6,7 +6,7 @@
 FROM oven/bun:1.3.14-alpine AS builder
 WORKDIR /app
 
-COPY package.json bun.lock turbo.json tsconfig.base.json ./
+COPY package.json bun.lock turbo.json tsconfig.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/worker/package.json apps/worker/package.json
 COPY apps/web/package.json apps/web/package.json
@@ -47,6 +47,7 @@ COPY --from=builder --chown=node:node /app/package.json ./package.json
 COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/packages ./packages
 COPY --from=builder --chown=node:node /app/apps/api/package.json ./apps/api/package.json
+COPY --from=builder --chown=node:node /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=builder --chown=node:node /app/apps/api/dist ./apps/api/dist
 
 USER node
