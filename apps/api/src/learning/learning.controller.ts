@@ -589,10 +589,11 @@ export class LearningController {
 	})
 	async handleTranscoderCallback(
 		@Headers("x-transcoder-token") token: string | undefined,
+		@Headers("x-transcoder-secret") secretHeader: string | undefined,
 		@Body(new ZodValidationPipe(mediaJobCallbackSchema))
 		body: {
 			jobId: string;
-			status: "ready" | "failed" | "quarantined";
+			status: "processing" | "ready" | "failed" | "quarantined";
 			probeSummary?: Record<string, unknown>;
 			outputRenditions?: Array<{
 				profileCode: string;
@@ -604,7 +605,8 @@ export class LearningController {
 		},
 	) {
 		const expected = process.env.TRANSCODER_CALLBACK_SECRET;
-		if (expected && token !== expected) {
+		const provided = token ?? secretHeader;
+		if (expected && provided !== expected) {
 			throw new UnauthorizedException("Invalid transcoder callback token");
 		}
 		const db = this.getDb();
@@ -613,9 +615,11 @@ export class LearningController {
 			.set({
 				status: body.status,
 				probeSummaryJson: body.probeSummary ?? {},
-				outputRenditionsJson: body.outputRenditions ?? [],
+				...(body.outputRenditions
+					? { outputRenditionsJson: body.outputRenditions }
+					: {}),
 				errorMessage: body.errorMessage ?? null,
-				completedAt: new Date(),
+				...(body.status !== "processing" ? { completedAt: new Date() } : {}),
 			})
 			.where(eq(mediaProcessingJobs.id, body.jobId))
 			.returning();

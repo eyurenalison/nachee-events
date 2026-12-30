@@ -1,0 +1,127 @@
+name: On-Demand Video Transcoder (R2 -> 720p HLS)
+
+on:
+  repository_dispatch:
+    types: [transcode-video]
+  workflow_dispatch:
+    inputs:
+      jobId:
+        description: "Media processing job UUID"
+        required: true
+        type: string
+      assetId:
+        description: "Media asset UUID"
+        required: true
+        type: string
+      storageKey:
+        description: "Source object key in nachee-source R2 bucket"
+        required: true
+        type: string
+      fileName:
+        description: "Original filename"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  transcode:
+    name: FFprobe & Conditional 720p HLS Encode
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      JOB_ID: ${{ github.event.client_payload.jobId || inputs.jobId }}
+      ASSET_ID: ${{ github.event.client_payload.assetId || inputs.assetId }}
+      STORAGE_KEY: ${{ github.event.client_payload.storageKey || inputs.storageKey }}
+      FILE_NAME: ${{ github.event.client_payload.fileName || inputs.fileName }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_SOURCE_BUCKET: ${{ secrets.R2_PRIVATE_SOURCE_BUCKET || 'nachee-source' }}
+      R2_STREAM_BUCKET: ${{ secrets.R2_PRIVATE_STREAM_BUCKET || 'nachee-stream' }}
+      API_CALLBACK_URL: ${{ secrets.TRANSCODER_CALLBACK_URL }}
+      API_CALLBACK_SECRET: ${{ secrets.TRANSCODER_CALLBACK_SECRET }}
+    steps:
+      - name: Install FFmpeg & AWS CLI
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq awscli
+
+      - name: Notify API that processing started
+        if: ${{ env.API_CALLBACK_URL != '' && env.API_CALLBACK_SECRET != '' }}
+        run: |
+          curl -fsS -X POST "$API_CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Transcoder-Token: $API_CALLBACK_SECRET" \
+            -d "{\"jobId\":\"$JOB_ID\",\"status\":\"processing\",\"probeSummary\":{\"stage\":\"ffprobe\",\"progressPercent\":30}}" || true
+
+      - name: Download source video from private R2 bucket
+        run: |
+          mkdir -p /tmp/nachee/input /tmp/nachee/output
+          aws s3 cp "s3://${R2_SOURCE_BUCKET}/${STORAGE_KEY}" "/tmp/nachee/input/source.mp4" \
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
+      - name: Inspect with FFprobe & package 720p H.264/AAC HLS
+        id: encode
+        run: |
+          INPUT="/tmp/nachee/input/source.mp4"
+          OUT="/tmp/nachee/output"
+
+          V_CODEC=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "$INPUT" | head -n1)
+          A_CODEC=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$INPUT" | head -n1)
+          V_HEIGHT=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$INPUT" | head -n1)
+          DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$INPUT" | head -n1)
+
+          echo "Detected: codec=${V_CODEC}, audio=${A_CODEC}, height=${V_HEIGHT}, duration=${DURATION}"
+
+          if [ "$V_CODEC" = "h264" ] && [ "$A_CODEC" = "aac" ] && [ "${V_HEIGHT:-9999}" -le 720 ]; then
+            STRATEGY="ffprobe_copy"
+            echo "Compatible 720p H.264/AAC detected — using fast lossless stream copy."
+            ffmpeg -y -i "$INPUT" \
+              -c:v copy -c:a copy \
+              -hls_time 4 -hls_playlist_type vod \
+              -hls_segment_filename "${OUT}/seg_%04d.ts" \
+              "${OUT}/720p.m3u8"
+          else
+            STRATEGY="transcode_720p"
+            echo "Transcoding source (${V_HEIGHT}p ${V_CODEC}) to 720p H.264/AAC HLS..."
+            ffmpeg -y -i "$INPUT" \
+              -vf "scale=-2:min(720\,ih)" \
+              -c:v libx264 -preset fast -crf 22 -maxrate 2500k -bufsize 5000k -pix_fmt yuv420p \
+              -c:a aac -b:a 128k -ac 2 \
+              -g 48 -keyint_min 48 -sc_threshold 0 \
+              -hls_time 4 -hls_playlist_type vod \
+              -hls_segment_filename "${OUT}/seg_%04d.ts" \
+              "${OUT}/720p.m3u8"
+          fi
+
+          # Write MVP single-rendition master playlist (zero leading whitespace for strict HLS/Safari compliance)
+          printf '#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=2628000,RESOLUTION=1280x720,CODECS="avc1.64001f,mp4a.40.2"\n720p.m3u8\n' > "${OUT}/master.m3u8"
+
+          echo "strategy=${STRATEGY}" >> "$GITHUB_OUTPUT"
+          echo "height=${V_HEIGHT:-720}" >> "$GITHUB_OUTPUT"
+          echo "codec=${V_CODEC:-h264}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload 720p HLS bundle to private R2 stream bucket
+        run: |
+          aws s3 sync /tmp/nachee/output "s3://${R2_STREAM_BUCKET}/hls/${ASSET_ID}/" \
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" \
+            --no-progress
+
+      - name: Notify API that 720p HLS stream is ready
+        if: ${{ success() && env.API_CALLBACK_URL != '' && env.API_CALLBACK_SECRET != '' }}
+        run: |
+          curl -fsS -X POST "$API_CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Transcoder-Token: $API_CALLBACK_SECRET" \
+            -d "{\"jobId\":\"$JOB_ID\",\"status\":\"ready\",\"probeSummary\":{\"strategy\":\"${{ steps.encode.outputs.strategy }}\",\"height\":${{ steps.encode.outputs.height }},\"codec\":\"${{ steps.encode.outputs.codec }}\",\"progressPercent\":100},\"outputRenditions\":[{\"profileCode\":\"720p_mvp\",\"height\":720,\"manifestKey\":\"hls/${ASSET_ID}/master.m3u8\",\"advertisedInMvp\":true}]}"
+
+      - name: Notify API on failure
+        if: ${{ failure() && env.API_CALLBACK_URL != '' && env.API_CALLBACK_SECRET != '' }}
+        run: |
+          curl -fsS -X POST "$API_CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Transcoder-Token: $API_CALLBACK_SECRET" \
+            -d "{\"jobId\":\"$JOB_ID\",\"status\":\"failed\",\"errorMessage\":\"GitHub Actions FFmpeg transcode failed. Inspect workflow run logs.\"}" || true

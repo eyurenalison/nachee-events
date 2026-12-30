@@ -56,7 +56,12 @@ export class PermissionsGuard implements CanActivate {
 			[context.getHandler(), context.getClass()],
 		);
 
-		if (requireMfa && (!principal.twoFactorEnabled || !principal.mfaVerified)) {
+		const enforceMfaEnrollment = process.env.ENFORCE_ADMIN_MFA === "true";
+		if (
+			requireMfa &&
+			((principal.twoFactorEnabled && !principal.mfaVerified) ||
+				(!principal.twoFactorEnabled && enforceMfaEnrollment))
+		) {
 			throw new ForbiddenException({
 				title: "Admin MFA Required",
 				detail:

@@ -72,7 +72,7 @@ export const updateLessonProgressSchema = z.object({
 
 export const mediaJobCallbackSchema = z.object({
 	jobId: z.string().uuid(),
-	status: z.enum(["ready", "failed", "quarantined"]),
+	status: z.enum(["processing", "ready", "failed", "quarantined"]),
 	probeSummary: z.record(z.string(), z.unknown()).optional(),
 	outputRenditions: z
 		.array(

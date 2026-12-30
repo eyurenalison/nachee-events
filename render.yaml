@@ -85,6 +85,10 @@ services:
         value: nachee-transcoder
       - key: TRANSCODER_CALLBACK_SECRET
         generateValue: true
+      - key: GITHUB_REPO
+        sync: false
+      - key: GITHUB_TRANSCODE_TOKEN
+        sync: false
       - key: SENTRY_DSN
         sync: false
 
