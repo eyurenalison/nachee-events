@@ -13,6 +13,7 @@ import {
 	Users,
 } from "lucide-react";
 import { formatMinorCurrency } from "@/components/checkout/checkout-flow";
+import { getCoursesWebUrl } from "@/lib/api";
 import {
 	countCourseLessons,
 	formatTotalCourseDuration,
@@ -21,8 +22,7 @@ import {
 
 function CourseDetailPublicPage() {
 	const { slug } = Route.useParams();
-	const coursesAppUrl =
-		import.meta.env.VITE_COURSES_WEB_URL ?? "http://localhost:5174";
+	const coursesAppUrl = getCoursesWebUrl();
 	const { cohorts, courses } = useCoursesStore();
 
 	const course = courses.find((c) => c.slug === slug);

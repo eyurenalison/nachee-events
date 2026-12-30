@@ -9,26 +9,29 @@ import {
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-	SheetTrigger,
 } from "@nachee/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
 	ArrowRight,
 	ArrowUpRight,
-	Camera,
+	Calendar,
 	ChevronDown,
+	FolderKanban,
+	Info,
 	Menu,
+	MessageCircle,
 	Search,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getCoursesWebUrl } from "@/lib/api";
 import { useUiStore } from "@/stores/ui-store";
 
 const ROW_TWO_LINKS = [
-	{ label: "Works", to: "/works" },
-	{ label: "Gallery", to: "/gallery" },
-	{ label: "Courses", to: "/courses" },
-	{ label: "Events", to: "/events" },
-	{ label: "About", to: "/about" },
+	{ label: "Works", to: "/works" as const, external: false },
+	{ label: "Gallery", to: "/gallery" as const, external: false },
+	{ label: "Courses", to: "/courses" as const, external: true },
+	{ label: "Events", to: "/events" as const, external: false },
+	{ label: "About", to: "/about" as const, external: false },
 ] as const;
 
 export function PublicHeader() {
@@ -49,6 +52,7 @@ export function PublicHeader() {
 	const isHome = pathname === "/";
 	const [scrolled, setScrolled] = useState(false);
 	const megaMenuRef = useRef<HTMLDivElement>(null);
+	const coursesUrl = getCoursesWebUrl();
 
 	useEffect(() => {
 		const onScroll = () => setScrolled(window.scrollY > 56);
@@ -91,321 +95,328 @@ export function PublicHeader() {
 	}, [mobileCategorySearch]);
 
 	return (
-		<header
-			className={`${
-				isHome ? "fixed inset-x-0 top-0" : "sticky top-0"
-			} z-40 pointer-events-none pt-safe`}
-		>
-			{/* Desktop Architectural 1px-Bordered Grid Header (Morphs on Scroll) */}
-			<div className="mx-auto hidden max-w-[1440px] items-start justify-between px-4 pt-3 lg:flex lg:px-6">
-				{/* Left Architectural Block */}
-				<div
-					ref={megaMenuRef}
-					className="pointer-events-auto border border-ink bg-canvas shadow-sm"
-				>
-					{/* Row 1: Wordmark (morphs to compact [N] monogram on scroll) + Services 15-Category Picker */}
-					<div className="flex items-stretch divide-x divide-ink">
-						<Link
-							to="/"
-							onClick={closeAllMenus}
-							className="inline-flex min-h-14 items-center justify-center px-4 py-2 transition-colors hover:bg-editorial"
-							aria-label="Nachee Events Home"
-						>
-							{scrolled ? (
-								<BrandLogo variant="mark-dark" className="h-9" />
-							) : (
-								<BrandLogo variant="lockup-dark" />
-							)}
-						</Link>
+		<>
+			<header
+				className={`${
+					isHome ? "fixed inset-x-0 top-0" : "sticky top-0"
+				} z-40 pointer-events-none pt-safe`}
+			>
+				{/* Desktop Architectural 1px-Bordered Grid Header (Morphs on Scroll) */}
+				<div className="mx-auto hidden max-w-[1440px] items-start justify-between px-4 pt-3 lg:flex lg:px-6">
+					{/* Left Architectural Block */}
+					<div
+						ref={megaMenuRef}
+						className="pointer-events-auto border border-ink bg-canvas shadow-sm"
+					>
+						{/* Row 1: Wordmark (morphs to compact [N] monogram on scroll) + Services 15-Category Picker */}
+						<div className="flex items-stretch divide-x divide-ink">
+							<Link
+								to="/"
+								onClick={closeAllMenus}
+								className="inline-flex min-h-14 items-center justify-center px-4 py-2 transition-colors hover:bg-editorial"
+								aria-label="Nachee Events Home"
+							>
+								{scrolled ? (
+									<BrandLogo variant="mark-dark" className="h-9" />
+								) : (
+									<BrandLogo variant="lockup-dark" />
+								)}
+							</Link>
 
-						<button
-							type="button"
-							aria-expanded={megaMenuOpen}
-							aria-controls="services-mega-menu"
-							onClick={toggleMegaMenu}
-							className={`text-mono-meta inline-flex min-h-11 flex-1 items-center justify-between gap-2 px-4 py-2 transition-colors cursor-pointer ${
-								megaMenuOpen
-									? "bg-purple-deep text-white"
-									: "bg-canvas text-ink hover:bg-blush"
-							}`}
-						>
-							<span>Services</span>
-							<ChevronDown
-								className={`size-3.5 transition-transform duration-200 ${
-									megaMenuOpen ? "rotate-180" : ""
+							<button
+								type="button"
+								aria-expanded={megaMenuOpen}
+								aria-controls="services-mega-menu"
+								onClick={toggleMegaMenu}
+								className={`text-mono-meta inline-flex min-h-11 flex-1 cursor-pointer items-center justify-between gap-2 px-4 py-2 transition-colors ${
+									megaMenuOpen
+										? "bg-purple-deep text-white"
+										: "bg-canvas text-ink hover:bg-blush"
 								}`}
-								aria-hidden="true"
-							/>
-						</button>
+							>
+								<span>Services</span>
+								<ChevronDown
+									className={`size-3.5 transition-transform duration-200 ${
+										megaMenuOpen ? "rotate-180" : ""
+									}`}
+									aria-hidden="true"
+								/>
+							</button>
+						</div>
+
+						{/* Row 2: Secondary Navigation Cells (hides smoothly on scroll) */}
+						{!scrolled && (
+							<nav
+								aria-label="Primary navigation"
+								className="flex items-stretch divide-x divide-ink border-t border-ink"
+							>
+								{ROW_TWO_LINKS.map((item) =>
+									item.external ? (
+										<a
+											key={item.label}
+											href={coursesUrl}
+											onClick={closeAllMenus}
+											className="text-mono-meta inline-flex min-h-10 items-center px-3.5 py-2 text-ink transition-colors hover:bg-blush"
+										>
+											{item.label}
+										</a>
+									) : (
+										<Link
+											key={item.to}
+											to={item.to}
+											onClick={closeAllMenus}
+											className="text-mono-meta inline-flex min-h-10 items-center px-3.5 py-2 text-ink transition-colors hover:bg-blush [&.active]:bg-purple-deep [&.active]:text-white"
+										>
+											{item.label}
+										</Link>
+									),
+								)}
+							</nav>
+						)}
+
+						{/* 15-Category Architectural Mega Menu */}
+						{megaMenuOpen && (
+							<section
+								id="services-mega-menu"
+								aria-label="Event service categories"
+								className="fixed inset-x-6 top-28 z-50 mx-auto max-w-6xl border border-ink bg-canvas p-7 shadow-2xl"
+							>
+								<div className="mb-5 flex items-center justify-between gap-4 border-b border-border-subtle pb-4">
+									<div>
+										<p className="text-mono-meta text-purple-brand">
+											Event Categories
+										</p>
+										<p className="mt-1 text-sm text-ink-muted">
+											Event management and bespoke baking across every occasion
+										</p>
+									</div>
+									<Button
+										asChild
+										variant="outline"
+										size="sm"
+										onClick={() => setMegaMenuOpen(false)}
+									>
+										<Link to="/services">
+											View all services
+											<ArrowUpRight className="size-4" />
+										</Link>
+									</Button>
+								</div>
+
+								<div className="grid gap-6 md:grid-cols-3">
+									{SERVICE_CATEGORY_GROUPS.map((group) => (
+										<div key={group} className="space-y-2">
+											<p className="text-mono-meta border-b border-border-subtle pb-2 text-ink-muted">
+												{group}
+											</p>
+											<ul className="space-y-0.5">
+												{EVENT_SERVICE_CATEGORIES.filter(
+													(c) => c.group === group,
+												).map((category) => (
+													<li key={category.id}>
+														<Link
+															to="/services/$categorySlug"
+															params={{ categorySlug: category.slug }}
+															onClick={() => setMegaMenuOpen(false)}
+															className="flex min-h-11 items-center justify-between px-2 py-2 text-sm font-semibold text-ink transition-colors hover:bg-blush hover:text-purple-deep"
+														>
+															<span>{category.name}</span>
+															<ArrowUpRight className="size-3.5 shrink-0 text-ink-muted" />
+														</Link>
+													</li>
+												))}
+											</ul>
+										</div>
+									))}
+								</div>
+
+								<div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
+									<p className="text-sm font-semibold text-ink">
+										Planning an upcoming celebration or corporate production?
+									</p>
+									<Button
+										asChild
+										size="sm"
+										variant="deep"
+										onClick={() => setMegaMenuOpen(false)}
+									>
+										<Link to="/consult">
+											Book a Consultation
+											<ArrowRight className="size-4" />
+										</Link>
+									</Button>
+								</div>
+							</section>
+						)}
 					</div>
 
-					{/* Row 2: Secondary Navigation Cells (hides smoothly on scroll) */}
-					{!scrolled && (
-						<nav
-							aria-label="Primary navigation"
-							className="flex items-stretch divide-x divide-ink border-t border-ink"
+					{/* Right Architectural Block: [MENU =] | [CONSULT ->] */}
+					<div className="pointer-events-auto flex items-stretch divide-x divide-ink border border-ink bg-canvas shadow-sm">
+						<button
+							type="button"
+							onClick={() => setMobileMenuOpen(true)}
+							aria-label="Open studio menu"
+							className="text-mono-meta inline-flex min-h-11 cursor-pointer items-center gap-2 px-4 py-2 text-ink transition-colors hover:bg-editorial"
 						>
-							{ROW_TWO_LINKS.map((item) => (
-								<Link
-									key={item.to}
-									to={item.to}
-									onClick={closeAllMenus}
-									className="text-mono-meta inline-flex min-h-10 items-center px-3.5 py-2 text-ink transition-colors hover:bg-blush [&.active]:bg-purple-deep [&.active]:text-white"
-								>
-									{item.label}
-								</Link>
-							))}
-						</nav>
-					)}
-
-					{/* 15-Category Architectural Mega Menu */}
-					{megaMenuOpen && (
-						<section
-							id="services-mega-menu"
-							aria-label="Event service categories"
-							className="fixed inset-x-6 top-28 z-50 mx-auto max-w-6xl border border-ink bg-canvas p-7 shadow-2xl"
+							<span>Menu</span>
+							<Menu className="size-4" aria-hidden="true" />
+						</button>
+						<Link
+							to="/consult"
+							onClick={closeAllMenus}
+							className="text-mono-meta inline-flex min-h-11 items-center gap-2 bg-purple-deep px-5 py-2 text-white transition-colors hover:bg-ink"
 						>
-							<div className="mb-5 flex items-center justify-between gap-4 border-b border-border-subtle pb-4">
-								<div>
-									<p className="text-mono-meta text-purple-brand">
-										All 15 Event Categories
-									</p>
-									<p className="mt-1 text-sm text-ink-muted">
-										Event management and bespoke baking across every occasion
-									</p>
-								</div>
-								<Button
-									asChild
-									variant="outline"
-									size="sm"
-									onClick={() => setMegaMenuOpen(false)}
-								>
-									<Link to="/services">
-										View all services
-										<ArrowUpRight className="size-4" />
-									</Link>
-								</Button>
-							</div>
-
-							<div className="grid gap-6 md:grid-cols-3">
-								{SERVICE_CATEGORY_GROUPS.map((group) => (
-									<div key={group} className="space-y-2">
-										<p className="text-mono-meta border-b border-border-subtle pb-2 text-ink-muted">
-											{group}
-										</p>
-										<ul className="space-y-0.5">
-											{EVENT_SERVICE_CATEGORIES.filter(
-												(c) => c.group === group,
-											).map((category) => (
-												<li key={category.id}>
-													<Link
-														to="/services/$categorySlug"
-														params={{ categorySlug: category.slug }}
-														onClick={() => setMegaMenuOpen(false)}
-														className="flex min-h-11 items-center justify-between px-2 py-2 text-sm font-semibold text-ink transition-colors hover:bg-blush hover:text-purple-deep"
-													>
-														<span>{category.name}</span>
-														<ArrowUpRight className="size-3.5 shrink-0 text-ink-muted" />
-													</Link>
-												</li>
-											))}
-										</ul>
-									</div>
-								))}
-							</div>
-
-							<div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
-								<p className="text-sm font-semibold text-ink">
-									Planning an upcoming celebration or corporate production?
-								</p>
-								<Button
-									asChild
-									size="sm"
-									variant="deep"
-									onClick={() => setMegaMenuOpen(false)}
-								>
-									<Link to="/consult">
-										Book a Consultation
-										<ArrowRight className="size-4" />
-									</Link>
-								</Button>
-							</div>
-						</section>
-					)}
+							<span>Consult</span>
+							<ArrowRight className="size-3.5" aria-hidden="true" />
+						</Link>
+					</div>
 				</div>
 
-				{/* Right Architectural Block: [MENU =] | [CONSULT ->] */}
-				<div className="pointer-events-auto flex items-stretch divide-x divide-ink border border-ink bg-canvas shadow-sm">
-					<button
-						type="button"
-						onClick={() => setMobileMenuOpen(true)}
-						aria-label="Open studio menu"
-						className="text-mono-meta inline-flex min-h-11 items-center gap-2 px-4 py-2 text-ink transition-colors hover:bg-editorial cursor-pointer"
-					>
-						<span>Menu</span>
-						<Menu className="size-4" aria-hidden="true" />
-					</button>
-					<Link
-						to="/consult"
-						onClick={closeAllMenus}
-						className="text-mono-meta inline-flex min-h-11 items-center gap-2 bg-purple-deep px-5 py-2 text-white transition-colors hover:bg-ink"
-					>
-						<span>Consult</span>
-						<ArrowRight className="size-3.5" aria-hidden="true" />
-					</Link>
-				</div>
-			</div>
-
-			{/* Mobile & Tablet Architectural 2-Row Grid Header (<= 1024px) */}
-			<div className="pointer-events-auto mx-3 mt-2.5 border border-ink bg-canvas shadow-sm lg:hidden">
-				<div className="grid grid-cols-3 divide-x divide-ink">
+				{/* Native-App Slim 56px Translucent Mobile Top Bar (zero chunky boxes, no 15-category bar) */}
+				<div
+					className={`pointer-events-auto flex h-14 items-center justify-between gap-3 px-4 transition-colors duration-200 lg:hidden ${
+						isHome && !scrolled
+							? "bg-gradient-to-b from-black/55 to-transparent text-white"
+							: "border-b border-border-subtle/80 bg-canvas/92 text-ink backdrop-blur-lg"
+					}`}
+				>
 					<Link
 						to="/"
 						onClick={closeAllMenus}
 						aria-label="Nachee Events Home"
-						className="inline-flex min-h-12 items-center justify-center px-2 py-1.5"
+						className="inline-flex min-h-11 items-center"
 					>
-						<BrandLogo variant="lockup-dark" className="gap-1.5" />
+						<BrandLogo
+							variant={isHome && !scrolled ? "lockup-light" : "lockup-dark"}
+							className="gap-1.5"
+						/>
 					</Link>
 
-					<Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-						<SheetTrigger asChild>
-							<button
-								type="button"
-								aria-label="Open navigation menu"
-								className="text-mono-meta inline-flex min-h-11 items-center justify-center gap-1.5 px-2 text-ink hover:bg-editorial cursor-pointer"
-							>
-								<span>Menu</span>
-								<Menu className="size-4" aria-hidden="true" />
-							</button>
-						</SheetTrigger>
-
-						{/* Matte Charcoal Slide-Out Drawer (The Drake pattern, shared by desktop & mobile) */}
-						<SheetContent
-							side="right"
-							className="w-full max-w-md border-l border-white/15 bg-stage p-0 text-white"
+					<div className="flex items-center gap-2">
+						<Link
+							to="/consult"
+							onClick={closeAllMenus}
+							className="inline-flex h-9 items-center gap-1.5 rounded-full bg-purple-deep px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-purple-brand"
 						>
-							<SheetHeader className="border-b border-white/15 px-6 py-6 text-left">
-								<SheetTitle className="flex items-center">
-									<BrandLogo variant="light" className="h-20" />
-								</SheetTitle>
-								<SheetDescription className="text-mono-meta text-white/60">
-									Events Management • Bespoke Baking • Courses
-								</SheetDescription>
-							</SheetHeader>
-
-							<div className="flex-1 overflow-y-auto px-6 py-5 pb-safe">
-								<nav
-									aria-label="Mobile navigation"
-									className="divide-y divide-white/15 border-b border-white/15"
-								>
-									{[
-										{ label: "Home", to: "/" as const },
-										{ label: "Services", to: "/services" as const },
-										{ label: "Works Portfolio", to: "/works" as const },
-										{ label: "Gallery", to: "/gallery" as const },
-										{ label: "Special Events", to: "/events" as const },
-										{ label: "Courses Academy", to: "/courses" as const },
-										{ label: "About Nachee", to: "/about" as const },
-									].map((item) => (
-										<Link
-											key={item.to}
-											to={item.to}
-											onClick={() => setMobileMenuOpen(false)}
-											className="flex min-h-13 items-center justify-between py-2 font-display text-2xl font-bold tracking-tight text-white transition-colors hover:text-pink-brand"
-										>
-											<span>{item.label}</span>
-											<ArrowUpRight className="size-5 text-white/40" />
-										</Link>
-									))}
-								</nav>
-
-								{/* Searchable 15 Event Categories */}
-								<div className="mt-6 space-y-3">
-									<p className="text-mono-meta text-pink-brand">
-										15 Event Categories ({filteredCategories.length}/15)
-									</p>
-									<div className="relative">
-										<Search
-											className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-white/50"
-											aria-hidden="true"
-										/>
-										<Input
-											value={mobileCategorySearch}
-											onChange={(e) => setMobileCategorySearch(e.target.value)}
-											placeholder="Search 15 event categories..."
-											aria-label="Search event categories"
-											className="border-white/20 bg-white/5 pl-10 text-white placeholder:text-white/45"
-										/>
-									</div>
-
-									<ul className="grid max-h-56 gap-0.5 overflow-y-auto pr-1">
-										{filteredCategories.map((category) => (
-											<li key={category.id}>
-												<Link
-													to="/services/$categorySlug"
-													params={{ categorySlug: category.slug }}
-													onClick={() => setMobileMenuOpen(false)}
-													className="flex min-h-11 items-center justify-between px-2.5 py-2 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-pink-brand"
-												>
-													<span>{category.name}</span>
-													<ArrowUpRight className="size-3.5 shrink-0 text-white/40" />
-												</Link>
-											</li>
-										))}
-										{filteredCategories.length === 0 && (
-											<li className="p-3 text-center text-sm text-white/60">
-												No matching category found.
-											</li>
-										)}
-									</ul>
-								</div>
-
-								<div className="mt-6 grid grid-cols-2 divide-x divide-white/15 border border-white/15">
-									<Link
-										to="/consult"
-										onClick={() => setMobileMenuOpen(false)}
-										className="text-mono-meta inline-flex min-h-11 items-center justify-center gap-1.5 bg-pink-brand px-3 text-ink hover:bg-pink-soft"
-									>
-										<span>Consult</span>
-										<ArrowRight className="size-3.5" />
-									</Link>
-									<a
-										href="https://www.instagram.com/nachee_events/"
-										target="_blank"
-										rel="noreferrer"
-										className="text-mono-meta inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-white hover:bg-white/10"
-									>
-										<Camera className="size-3.5" />
-										<span>Instagram</span>
-									</a>
-								</div>
-							</div>
-						</SheetContent>
-					</Sheet>
-
-					<Link
-						to="/consult"
-						onClick={closeAllMenus}
-						className="text-mono-meta inline-flex min-h-11 items-center justify-center gap-1 bg-purple-deep px-2 text-white"
-					>
-						<span>Consult</span>
-						<ArrowRight className="size-3.5" aria-hidden="true" />
-					</Link>
+							<span>Consult</span>
+							<ArrowRight className="size-3.5" aria-hidden="true" />
+						</Link>
+						<button
+							type="button"
+							onClick={() => setMobileMenuOpen(true)}
+							aria-label="Open navigation sheet"
+							className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+								isHome && !scrolled
+									? "border-white/25 bg-black/25 text-white backdrop-blur-md hover:bg-white/15"
+									: "border-border-subtle bg-editorial/70 text-ink hover:border-ink"
+							}`}
+						>
+							<Menu className="size-4" aria-hidden="true" />
+						</button>
+					</div>
 				</div>
+			</header>
 
-				{/* Row 2 on Mobile: Compact Category Quick-Access Bar (collapses on scroll) */}
-				{!scrolled && (
-					<button
-						type="button"
-						onClick={() => setMobileMenuOpen(true)}
-						className="text-mono-meta flex min-h-10 w-full items-center justify-between border-t border-ink px-3.5 text-ink hover:bg-blush cursor-pointer"
-					>
-						<span>Pick an Event Category (15)</span>
-						<ChevronDown className="size-3.5" aria-hidden="true" />
-					</button>
-				)}
-			</div>
-		</header>
+			{/* Animated Draggable Bottom Sheet (Mobile More + Desktop Menu) */}
+			<Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+				<SheetContent
+					side="bottom"
+					className="max-h-[85svh] rounded-t-3xl border-t border-border-subtle bg-canvas p-0 text-ink"
+				>
+					<SheetHeader className="border-b border-border-subtle px-6 pb-4 pt-3 text-left">
+						<SheetTitle className="font-heading text-lg font-bold text-ink">
+							Explore Nachee Events
+						</SheetTitle>
+						<SheetDescription className="text-xs text-ink-muted">
+							Events Management • Bespoke Baking • Courses
+						</SheetDescription>
+					</SheetHeader>
+
+					<div className="max-h-[68svh] overflow-y-auto px-5 py-5 pb-safe">
+						{/* Clean 2x2 Quick Navigation Grid */}
+						<nav
+							aria-label="Explore pages"
+							className="grid grid-cols-2 gap-2.5"
+						>
+							{[
+								{ label: "About", to: "/about" as const, icon: Info },
+								{ label: "Works", to: "/works" as const, icon: FolderKanban },
+								{
+									label: "Consult",
+									to: "/consult" as const,
+									icon: MessageCircle,
+								},
+								{ label: "Events", to: "/events" as const, icon: Calendar },
+							].map((item) => {
+								const Icon = item.icon;
+								return (
+									<Link
+										key={item.to}
+										to={item.to}
+										onClick={() => setMobileMenuOpen(false)}
+										className="flex min-h-13 items-center gap-3 rounded-2xl border border-border-subtle bg-editorial/40 px-3.5 py-3 text-sm font-semibold text-ink transition-colors hover:border-purple-deep/40 hover:bg-blush/50"
+									>
+										<span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-canvas text-purple-deep shadow-xs">
+											<Icon className="size-4" aria-hidden="true" />
+										</span>
+										<span className="truncate">{item.label}</span>
+									</Link>
+								);
+							})}
+						</nav>
+
+						{/* Searchable Event Categories */}
+						<div className="mt-6 space-y-3">
+							<div className="flex items-center justify-between">
+								<p className="text-mono-meta text-purple-brand">
+									Event Categories
+								</p>
+								<Link
+									to="/services"
+									onClick={() => setMobileMenuOpen(false)}
+									className="text-xs font-semibold text-purple-brand hover:underline"
+								>
+									View all →
+								</Link>
+							</div>
+							<div className="relative">
+								<Search
+									className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+									aria-hidden="true"
+								/>
+								<Input
+									value={mobileCategorySearch}
+									onChange={(e) => setMobileCategorySearch(e.target.value)}
+									placeholder="Search event categories..."
+									aria-label="Search event categories"
+									className="h-11 rounded-xl border-border-subtle bg-editorial/50 pl-10 text-sm"
+								/>
+							</div>
+
+							<ul className="grid max-h-56 gap-1 overflow-y-auto pr-1 sm:grid-cols-2">
+								{filteredCategories.map((category) => (
+									<li key={category.id}>
+										<Link
+											to="/services/$categorySlug"
+											params={{ categorySlug: category.slug }}
+											onClick={() => setMobileMenuOpen(false)}
+											className="flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-editorial hover:text-purple-deep"
+										>
+											<span className="truncate">{category.name}</span>
+											<ArrowUpRight className="size-3.5 shrink-0 text-ink-muted" />
+										</Link>
+									</li>
+								))}
+								{filteredCategories.length === 0 && (
+									<li className="col-span-full p-3 text-center text-sm text-ink-muted">
+										No matching category found.
+									</li>
+								)}
+							</ul>
+						</div>
+					</div>
+				</SheetContent>
+			</Sheet>
+		</>
 	);
 }

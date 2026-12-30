@@ -1,7 +1,8 @@
-import { Breadcrumbs, SplitCtaContent, WordBoxHeading } from "@nachee/ui";
+import { Breadcrumbs, SplitCtaContent } from "@nachee/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, BookOpen, Calendar, Clock, Layers } from "lucide-react";
 import { formatMinorCurrency } from "@/components/checkout/checkout-flow";
+import { getCoursesWebUrl } from "@/lib/api";
 import {
 	countCourseLessons,
 	formatTotalCourseDuration,
@@ -9,8 +10,7 @@ import {
 } from "@/stores/courses-store";
 
 function CoursesPublicPage() {
-	const coursesAppUrl =
-		import.meta.env.VITE_COURSES_WEB_URL ?? "http://localhost:5174";
+	const coursesAppUrl = getCoursesWebUrl();
 	const { cohorts, courses } = useCoursesStore();
 
 	const publishedCourses = courses.filter((c) => c.status === "published");
@@ -41,11 +41,9 @@ function CoursesPublicPage() {
 							<p className="text-mono-meta text-purple-brand">
 								Nachee Events • Cohort-Based Learning
 							</p>
-							<WordBoxHeading
-								as="h1"
-								words={["Cohort-Based", "Courses"]}
-								className="text-display-section"
-							/>
+							<h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl">
+								Cohort-Based Courses
+							</h1>
 							<p className="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
 								Structured online cohorts with pinned curricula, private HD
 								lessons, and verified completion certificates on our dedicated

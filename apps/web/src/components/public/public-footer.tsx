@@ -1,16 +1,17 @@
 import { BrandLogo } from "@nachee/ui";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Camera } from "lucide-react";
+import { getCoursesWebUrl } from "@/lib/api";
 
 const FOOTER_PRIMARY = [
-	{ label: "Services (15 Categories)", to: "/services" as const },
+	{ label: "Services", to: "/services" as const },
 	{ label: "Works Portfolio", to: "/works" as const },
 	{ label: "Photo & Video Gallery", to: "/gallery" as const },
 	{ label: "Special Events & Trainings", to: "/events" as const },
-	{ label: "Courses Academy", to: "/courses" as const },
 ] as const;
 
 export function PublicFooter() {
+	const coursesUrl = getCoursesWebUrl();
 	return (
 		<footer className="mt-24 bg-stage text-white pb-20 lg:pb-0">
 			{/* 50/50 Matte Charcoal Split Footer (The Drake architectural layout) */}
@@ -57,6 +58,13 @@ export function PublicFooter() {
 								<ArrowUpRight className="size-5 text-white/40 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-pink-brand" />
 							</Link>
 						))}
+						<a
+							href={coursesUrl}
+							className="group flex min-h-14 items-center justify-between py-3 font-display text-2xl font-bold tracking-tight text-white transition-colors hover:text-pink-brand sm:text-3xl"
+						>
+							<span>Courses</span>
+							<ArrowUpRight className="size-5 text-white/40 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-pink-brand" />
+						</a>
 					</nav>
 
 					<div className="mt-8 grid grid-cols-2 gap-6">

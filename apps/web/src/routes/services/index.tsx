@@ -7,7 +7,6 @@ import {
 	type ServiceCategoryGroup,
 	SplitCtaContent,
 	usePagination,
-	WordBoxHeading,
 } from "@nachee/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Search } from "lucide-react";
@@ -36,8 +35,8 @@ function ServicesIndexPage() {
 
 	return (
 		<div className="bg-canvas text-ink">
-			{/* Architectural Editorial Header Band */}
-			<section className="border-b border-border-subtle bg-editorial px-4 pb-12 pt-10 sm:px-6 lg:px-8 lg:pb-16 lg:pt-14">
+			{/* Compact Architectural Editorial Header Band (keeps first cards visible above the fold on mobile) */}
+			<section className="border-b border-border-subtle bg-editorial px-4 pb-6 pt-6 sm:px-6 lg:px-8 lg:pb-14 lg:pt-14">
 				<div className="mx-auto max-w-[1440px]">
 					<Breadcrumbs
 						items={[
@@ -56,20 +55,17 @@ function ServicesIndexPage() {
 						]}
 					/>
 
-					<div className="mt-8 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-						<div className="max-w-3xl space-y-4">
+					<div className="mt-5 flex flex-col justify-between gap-5 lg:mt-8 lg:flex-row lg:items-end">
+						<div className="max-w-3xl space-y-2.5">
 							<p className="text-mono-meta text-purple-brand">
-								All 15 Event Categories • Events &amp; Bespoke Baking
+								Event Categories • Events &amp; Bespoke Baking
 							</p>
-							<WordBoxHeading
-								as="h1"
-								words={["Event", "Management", "& Baking"]}
-								className="text-display-section"
-							/>
-							<p className="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-								Explore all 15 CMS-managed event categories. Select any occasion
-								to view our approach, related works, and start a contextual
-								consultation.
+							<h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl">
+								Event Management &amp; Baking
+							</h1>
+							<p className="hidden max-w-2xl text-base leading-relaxed text-ink-secondary sm:block sm:text-lg">
+								Explore our event categories. Select any occasion to view our
+								approach, related works, and start a contextual consultation.
 							</p>
 						</div>
 
@@ -81,15 +77,15 @@ function ServicesIndexPage() {
 							<Input
 								value={query}
 								onChange={(e) => setQuery(e.target.value)}
-								placeholder="Filter 15 event categories..."
+								placeholder="Filter event categories..."
 								aria-label="Filter event categories"
-								className="rounded-none border-ink bg-canvas pl-10"
+								className="h-11 rounded-xl border-border-subtle bg-canvas pl-10"
 							/>
 						</div>
 					</div>
 
-					{/* Architectural 1px-Bordered Group Tabs */}
-					<div className="mt-8 flex flex-wrap gap-2">
+					{/* Native Swipeable Horizontal Pill Strip on Mobile, Flex Wrap on Desktop */}
+					<div className="-mx-4 mt-5 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-7 sm:flex-wrap sm:px-0">
 						{(["All", ...SERVICE_CATEGORY_GROUPS] as const).map((group) => {
 							const active = selectedGroup === group;
 
@@ -98,10 +94,10 @@ function ServicesIndexPage() {
 									key={group}
 									type="button"
 									onClick={() => setSelectedGroup(group)}
-									className={`text-mono-meta min-h-11 border px-4 py-2 transition-colors cursor-pointer ${
+									className={`min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors ${
 										active
-											? "border-purple-deep bg-purple-deep text-white"
-											: "border-ink bg-canvas text-ink hover:bg-blush"
+											? "border-purple-deep bg-purple-deep text-white shadow-xs"
+											: "border-border-subtle bg-canvas text-ink-secondary hover:border-purple-deep/40 hover:text-ink"
 									}`}
 								>
 									{group}

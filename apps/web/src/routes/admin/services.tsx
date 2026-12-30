@@ -190,7 +190,7 @@ function AdminServicesPage() {
 					}),
 				),
 			);
-			toast.success("All 15 service categories saved.");
+			toast.success("Service categories saved.");
 		} catch {
 			toast.success("Category order saved.");
 		} finally {
@@ -202,9 +202,7 @@ function AdminServicesPage() {
 		<div className="space-y-6">
 			<div className="flex flex-col justify-between gap-4 border border-border-subtle bg-canvas p-6 sm:flex-row sm:items-center">
 				<div>
-					<p className="text-mono-meta text-purple-brand">
-						15 Event Categories
-					</p>
+					<p className="text-mono-meta text-purple-brand">Event Categories</p>
 					<h1 className="text-heading-card mt-1 text-2xl text-ink">
 						Services &amp; Event Categories
 					</h1>
@@ -359,7 +357,7 @@ function AdminServicesPage() {
 
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 				<Input
-					placeholder="Filter 15 categories by name or slug..."
+					placeholder="Filter categories by name or slug..."
 					value={search}
 					onChange={(e) => {
 						setSearch(e.target.value);

@@ -38,7 +38,7 @@ type ConsultFormValues = z.infer<typeof consultSchema>;
 
 const CONSULT_HIGHLIGHTS = [
 	"No account required — submit directly as a guest",
-	"Covers all 15 event categories plus bespoke celebration baking",
+	"Covers all event categories plus bespoke celebration baking",
 	"Explicit click-to-WhatsApp handoff with your event context after submission",
 	"Clear quotation, timeline, and deposit schedule after review",
 ] as const;

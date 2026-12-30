@@ -53,7 +53,7 @@ const INITIAL_FAQS: FaqItem[] = [
 		category: "Services",
 		question: "What types of events does Nachee Events manage?",
 		answer:
-			"We manage 15 event categories spanning Traditional & White Weddings, Birthdays, Corporate Events, Church Events, Conferences, Concerts, Showers, Proposals, Anniversaries, Graduations, Product Launches, Awards, Private Parties, Cultural Events, and Charity Fundraisers, alongside bespoke baking.",
+			"We manage event categories spanning Traditional & White Weddings, Birthdays, Corporate Events, Church Events, Conferences, Concerts, Showers, Proposals, Anniversaries, Graduations, Product Launches, Awards, Private Parties, Cultural Events, and Charity Fundraisers, alongside bespoke baking.",
 		isPublished: true,
 	},
 ];

@@ -8,7 +8,6 @@ import {
 	StaggerGroup,
 	StaggerItem,
 	usePagination,
-	WordBoxHeading,
 } from "@nachee/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, ZoomIn } from "lucide-react";
@@ -87,7 +86,7 @@ function WorksPage() {
 	usePageSeo({
 		title: "Curated Works | Nachee Events",
 		description:
-			"Explore past event showcases and bespoke celebration cakes across Nachee Events' 15 event categories.",
+			"Explore past event showcases and bespoke celebration cakes across Nachee Events' categories.",
 		canonicalPath: "/works",
 	});
 	const [activeCategory, setActiveCategory] = useState<string>("all");
@@ -129,13 +128,11 @@ function WorksPage() {
 							<p className="text-mono-meta text-purple-brand">
 								Portfolio &amp; Past Showcases
 							</p>
-							<WordBoxHeading
-								as="h1"
-								words={["Curated", "Works"]}
-								className="text-display-section"
-							/>
+							<h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl">
+								Curated Works
+							</h1>
 							<p className="hidden max-w-2xl text-base leading-relaxed text-ink-secondary sm:block">
-								Photos and video showcases across our 15 event categories and
+								Photos and video showcases across our event categories and
 								bespoke baking studio. Select any piece to open the full gallery
 								view.
 							</p>

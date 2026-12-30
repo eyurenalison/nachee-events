@@ -65,7 +65,7 @@ const QUICK_ACTIONS = [
 	{
 		title: "Services & Heroes",
 		description:
-			"Manage all 15 categories, hero photos, and highlight galleries",
+			"Manage event categories, hero photos, and highlight galleries",
 		to: "/admin/services" as const,
 		icon: Grid2X2,
 	},
@@ -340,7 +340,7 @@ function AdminDashboardPage() {
 							</span>
 						</div>
 						<p className="text-xs leading-relaxed text-ink-secondary">
-							All published pages, 15 service categories, works, and gallery
+							All published pages, service categories, works, and gallery
 							visuals are synced to the public storefront.
 						</p>
 						<div className="border-t border-border-subtle pt-3 text-xs text-ink-muted">
