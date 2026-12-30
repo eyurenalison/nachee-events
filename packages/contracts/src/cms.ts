@@ -195,6 +195,35 @@ export const initMediaUploadSchema = z.object({
 
 export type InitMediaUploadInput = z.infer<typeof initMediaUploadSchema>;
 
+export const ALLOWED_MULTIPART_MEDIA_MIMES = [
+	"image/jpeg",
+	"image/png",
+	"image/webp",
+	"image/avif",
+	"video/mp4",
+	"video/webm",
+	"video/quicktime",
+	"video/x-matroska",
+] as const;
+
+export const initMultipartUploadSchema = z.object({
+	fileName: z.string().min(1).max(200),
+	mimeType: z.enum(ALLOWED_MULTIPART_MEDIA_MIMES),
+	sizeBytes: z
+		.number()
+		.int()
+		.positive()
+		.max(2 * 1024 * 1024 * 1024, "Single video upload exceeds 2 GiB limit"),
+	altText: z.string().max(240).default(""),
+	bucket: z
+		.enum(["public", "private", "private_source", "private_stream"])
+		.default("private_source"),
+});
+
+export type InitMultipartUploadInput = z.infer<
+	typeof initMultipartUploadSchema
+>;
+
 export const completeMediaUploadSchema = z.object({
 	width: z.number().int().positive().optional(),
 	height: z.number().int().positive().optional(),

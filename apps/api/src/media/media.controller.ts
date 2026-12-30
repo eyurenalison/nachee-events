@@ -3,7 +3,9 @@ import { parseServerEnv } from "@nachee/config";
 import {
 	completeMediaUploadSchema,
 	type InitMediaUploadInput,
+	type InitMultipartUploadInput,
 	initMediaUploadSchema,
+	initMultipartUploadSchema,
 } from "@nachee/contracts";
 import {
 	auditLogs,
@@ -129,8 +131,11 @@ export class MediaController {
 	}
 
 	private resolveLogicalBucket(raw: string): LogicalR2Bucket {
-		if (raw === "private_source" || raw === "private_stream") {
-			return raw;
+		if (raw === "private" || raw === "private_source") {
+			return "private_source";
+		}
+		if (raw === "private_stream") {
+			return "private_stream";
 		}
 		return "public";
 	}
@@ -252,8 +257,8 @@ export class MediaController {
 			"Validates the 10 GiB R2 quota cap, creates a pending media asset, and starts an R2 multipart upload session so large course videos can pause, resume, and auto-retry across network drops.",
 	})
 	async initMultipartUpload(
-		@Body(new ZodValidationPipe(initMediaUploadSchema))
-		body: InitMediaUploadInput,
+		@Body(new ZodValidationPipe(initMultipartUploadSchema))
+		body: InitMultipartUploadInput,
 		@Req() req: AuthenticatedRequest,
 	) {
 		const usedBytes = await this.getUsedBytes();
