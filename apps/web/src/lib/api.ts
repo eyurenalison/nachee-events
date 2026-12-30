@@ -1,7 +1,40 @@
 import { useEffect } from "react";
 
-export const API_BASE_URL =
-	import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000";
+function resolveApiOrigin(rawUrl: string): string {
+	const trimmed = rawUrl
+		.trim()
+		.replace(/\/v1\/?$/, "")
+		.replace(/\/+$/, "");
+	// Allow relative same-origin proxy (e.g. VITE_API_BASE_URL=/v1 with Render rewrite /v1/* -> API)
+	if (!trimmed) return "";
+	const withProtocol = /^https?:\/\//i.test(trimmed)
+		? trimmed
+		: trimmed.startsWith("localhost") || trimmed.startsWith("127.0.0.1")
+			? `http://${trimmed}`
+			: `https://${trimmed}`;
+
+	// Keep local dev same-site (localhost <-> 127.0.0.1) so SameSite=Lax session cookies always work
+	if (typeof window !== "undefined") {
+		try {
+			const parsed = new URL(withProtocol);
+			const host = window.location.hostname;
+			if (
+				(host === "localhost" && parsed.hostname === "127.0.0.1") ||
+				(host === "127.0.0.1" && parsed.hostname === "localhost")
+			) {
+				parsed.hostname = host;
+				return parsed.toString().replace(/\/+$/, "");
+			}
+		} catch {
+			// Fall back to normalized URL
+		}
+	}
+	return withProtocol;
+}
+
+export const API_BASE_URL = resolveApiOrigin(
+	import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000",
+);
 
 /**
  * Resolves the live Courses platform URL safely, automatically prepending `https://`

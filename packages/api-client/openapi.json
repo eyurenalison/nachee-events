@@ -1148,6 +1148,26 @@
         ]
       }
     },
+    "/v1/admin/media/jobs": {
+      "get": {
+        "operationId": "adminListMediaProcessingJobs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List on-demand Cloud Run media processing jobs (manual refresh)",
+        "tags": [
+          "Learning Platform, Cohorts & Private Media"
+        ]
+      }
+    },
     "/v1/admin/media/jobs/{jobId}/status": {
       "get": {
         "operationId": "adminGetMediaJobStatus",
@@ -2022,21 +2042,6 @@
           }
         },
         "summary": "List MVP 720p active encoding profile and disabled future ABR profiles",
-        "tags": [
-          "Learning Platform, Cohorts & Private Media"
-        ]
-      }
-    },
-    "/v1/admin/media/jobs": {
-      "get": {
-        "operationId": "adminListMediaProcessingJobs",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "List on-demand Cloud Run media processing jobs (manual refresh)",
         "tags": [
           "Learning Platform, Cohorts & Private Media"
         ]

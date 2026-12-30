@@ -110,6 +110,9 @@ services:
         value: strict-origin-when-cross-origin
     routes:
       - type: rewrite
+        source: /v1/*
+        destination: https://nachee-api.onrender.com/v1/*
+      - type: rewrite
         source: /*
         destination: /index.html
     envVars:
@@ -139,6 +142,9 @@ services:
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
     routes:
+      - type: rewrite
+        source: /v1/*
+        destination: https://nachee-api.onrender.com/v1/*
       - type: rewrite
         source: /*
         destination: /index.html

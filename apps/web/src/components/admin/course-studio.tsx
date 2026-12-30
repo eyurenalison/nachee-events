@@ -25,6 +25,7 @@ import {
 	Trash2,
 } from "lucide-react";
 import { useState } from "react";
+import { ResumableVideoUploader } from "@/components/admin/resumable-video-uploader";
 import {
 	type CohortRecord,
 	type CourseLevel,
@@ -891,46 +892,90 @@ export function CourseStudio({
 											</div>
 
 											{selectedLesson.type === "video" && (
-												<div className="space-y-2 rounded-lg border border-border-subtle bg-editorial/40 p-4">
-													<MediaUploadField
-														label="Upload Lesson Video (Private 720p HLS · Non-downloadable)"
-														accept="video/mp4,video/quicktime,video/webm"
-														currentPreviewUrl={selectedLesson.videoPreviewUrl}
-														onFileSelected={(m) => {
+												<div className="space-y-3">
+													{selectedLesson.videoFileName && (
+														<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-editorial/50 px-4 py-3">
+															<div className="flex min-w-0 items-center gap-3">
+																<span
+																	className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg ${
+																		selectedLesson.videoStatus === "ready_720p"
+																			? "bg-emerald-100 text-emerald-700"
+																			: "bg-blush text-purple-deep"
+																	}`}
+																>
+																	{selectedLesson.videoStatus ===
+																	"ready_720p" ? (
+																		<CheckCircle2 className="size-4" />
+																	) : (
+																		<Clock className="size-4" />
+																	)}
+																</span>
+																<div className="min-w-0">
+																	<p className="truncate text-sm font-semibold text-ink">
+																		{selectedLesson.videoFileName}
+																	</p>
+																	<p className="font-mono text-[11px] text-purple-brand">
+																		{selectedLesson.videoStatus === "ready_720p"
+																			? "720p HLS Ready · Private Signed Stream"
+																			: "Uploading / Processing 720p HLS"}
+																	</p>
+																</div>
+															</div>
+															<Button
+																type="button"
+																size="sm"
+																variant="outline"
+																onClick={() =>
+																	updateLesson(
+																		selectedModule.id,
+																		selectedLesson.id,
+																		{
+																			videoAssetId: undefined,
+																			videoFileName: undefined,
+																			videoPreviewUrl: undefined,
+																			videoStatus: "none",
+																		},
+																	)
+																}
+															>
+																<Trash2 className="mr-1.5 size-3.5" />
+																Detach Video
+															</Button>
+														</div>
+													)}
+
+													<ResumableVideoUploader
+														key={selectedLesson.id}
+														remainingQuotaBytes={10 * 1024 * 1024 * 1024}
+														lockedBucket="private_source"
+														accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/*"
+														multiple={false}
+														title="Lesson Video Upload (Private 720p HLS)"
+														subtitle="Resumable 8 MiB chunked upload directly to Cloudflare R2 (nachee-source) with Pause, Resume, offline recovery, and live FFprobe → 720p HLS transcoding."
+														onUploadStarted={(info) => {
 															updateLesson(
 																selectedModule.id,
 																selectedLesson.id,
 																{
-																	videoFileName: m.name,
-																	videoPreviewUrl: m.previewUrl,
+																	videoFileName: info.filename,
+																	videoPreviewUrl: info.previewUrl,
 																	videoStatus: "uploaded",
 																},
 															);
-															toast.success(
-																`Attached "${m.name}" — queued for private 720p HLS.`,
-															);
 														}}
-														onClear={() =>
+														onVideoReady={(asset) => {
 															updateLesson(
 																selectedModule.id,
 																selectedLesson.id,
 																{
-																	videoFileName: undefined,
-																	videoPreviewUrl: undefined,
-																	videoStatus: "none",
+																	videoAssetId: asset.id,
+																	videoFileName: asset.filename,
+																	videoPreviewUrl: asset.previewUrl,
+																	videoStatus: "ready_720p",
 																},
-															)
-														}
+															);
+														}}
 													/>
-													{selectedLesson.videoFileName && (
-														<p className="inline-flex items-center gap-1.5 font-mono text-[11px] text-purple-brand">
-															<Clock className="size-3" />
-															{selectedLesson.videoFileName} ·{" "}
-															{selectedLesson.videoStatus === "ready_720p"
-																? "720p HLS Ready"
-																: "Queued for 720p HLS"}
-														</p>
-													)}
 												</div>
 											)}
 

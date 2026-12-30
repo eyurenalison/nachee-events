@@ -508,6 +508,70 @@ export class MediaController {
 		return { aborted: true, assetId: id };
 	}
 
+	@Get("jobs")
+	@RequirePermissions("cms.read")
+	@ApiOperation({
+		operationId: "adminListMediaJobs",
+		summary:
+			"List on-demand FFprobe and 720p HLS video processing jobs with asset metadata",
+	})
+	async listMediaJobs() {
+		const db = this.getDb();
+		const rows = await db
+			.select({
+				id: mediaProcessingJobs.id,
+				mediaAssetId: mediaProcessingJobs.mediaAssetId,
+				jobType: mediaProcessingJobs.jobType,
+				status: mediaProcessingJobs.status,
+				cloudRunExecutionId: mediaProcessingJobs.cloudRunExecutionId,
+				probeSummaryJson: mediaProcessingJobs.probeSummaryJson,
+				errorMessage: mediaProcessingJobs.errorMessage,
+				createdAt: mediaProcessingJobs.createdAt,
+				completedAt: mediaProcessingJobs.completedAt,
+				fileName: mediaAssets.fileName,
+				mimeType: mediaAssets.mimeType,
+				sizeBytes: mediaAssets.sizeBytes,
+				bucket: mediaAssets.bucket,
+			})
+			.from(mediaProcessingJobs)
+			.leftJoin(
+				mediaAssets,
+				eq(mediaProcessingJobs.mediaAssetId, mediaAssets.id),
+			)
+			.orderBy(desc(mediaProcessingJobs.createdAt))
+			.limit(50);
+
+		const transcoderBackend =
+			process.env.GITHUB_REPO && process.env.GITHUB_TRANSCODE_TOKEN
+				? "github_actions"
+				: process.env.GCP_PROJECT_ID
+					? "cloud_run"
+					: "sandbox";
+
+		const items = rows.map((row) => {
+			const progressPercent =
+				row.status === "ready"
+					? 100
+					: row.status === "failed" || row.status === "quarantined"
+						? 0
+						: row.status === "processing"
+							? Number(
+									(row.probeSummaryJson as { progressPercent?: number } | null)
+										?.progressPercent ?? 62,
+								)
+							: 15;
+			return {
+				...row,
+				progressPercent,
+			};
+		});
+
+		return {
+			items,
+			transcoderBackend,
+		};
+	}
+
 	@Get("jobs/:jobId/status")
 	@RequirePermissions("cms.read")
 	@ApiOperation({

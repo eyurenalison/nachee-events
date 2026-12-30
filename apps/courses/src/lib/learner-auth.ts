@@ -1,8 +1,38 @@
-export const COURSES_API_ORIGIN = (
-	import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000"
-)
-	.replace(/\/v1\/?$/, "")
-	.replace(/\/+$/, "");
+function resolveCoursesApiOrigin(rawUrl: string): string {
+	const trimmed = rawUrl
+		.trim()
+		.replace(/\/v1\/?$/, "")
+		.replace(/\/+$/, "");
+	// Allow relative same-origin proxy (e.g. VITE_API_BASE_URL=/v1 with Render rewrite /v1/* -> API)
+	if (!trimmed) return "";
+	const withProtocol = /^https?:\/\//i.test(trimmed)
+		? trimmed
+		: trimmed.startsWith("localhost") || trimmed.startsWith("127.0.0.1")
+			? `http://${trimmed}`
+			: `https://${trimmed}`;
+
+	// Keep local dev same-site (localhost <-> 127.0.0.1) so SameSite=Lax session cookies always work
+	if (typeof window !== "undefined") {
+		try {
+			const parsed = new URL(withProtocol);
+			const host = window.location.hostname;
+			if (
+				(host === "localhost" && parsed.hostname === "127.0.0.1") ||
+				(host === "127.0.0.1" && parsed.hostname === "localhost")
+			) {
+				parsed.hostname = host;
+				return parsed.toString().replace(/\/+$/, "");
+			}
+		} catch {
+			// Fall back to normalized URL
+		}
+	}
+	return withProtocol;
+}
+
+export const COURSES_API_ORIGIN = resolveCoursesApiOrigin(
+	import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000",
+);
 
 export function getPublicWebUrl(): string {
 	const raw = (
