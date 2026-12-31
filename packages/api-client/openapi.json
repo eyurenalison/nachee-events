@@ -263,6 +263,45 @@
         ]
       }
     },
+    "/v1/staff-invites/{token}": {
+      "get": {
+        "operationId": "verifyStaffInviteToken",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Verify a one-time staff invitation token before password setup",
+        "tags": [
+          "Staff Invitations"
+        ]
+      }
+    },
+    "/v1/staff-invites/accept": {
+      "post": {
+        "operationId": "acceptStaffInvite",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Activate an invited staff account by setting their password and assigning their RBAC role",
+        "tags": [
+          "Staff Invitations"
+        ]
+      }
+    },
     "/v1/admin/roles": {
       "get": {
         "description": "Returns all defined Nachee Events RBAC roles, MFA requirements, and permission codes. Requires admin MFA and `admin.roles.read`.",
@@ -303,6 +342,27 @@
           }
         ],
         "summary": "List staff and learner accounts (cursor-paginated)",
+        "tags": [
+          "Admin — Identity, RBAC & Audit"
+        ]
+      }
+    },
+    "/v1/admin/users/invite": {
+      "post": {
+        "description": "Creates a cryptographically secure 48-hour invitation token, sends a branded Resend email (when configured), and logs an append-only audit entry.",
+        "operationId": "adminInviteStaff",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Invite a new staff member with a 48-hour one-time password setup link",
         "tags": [
           "Admin — Identity, RBAC & Audit"
         ]
@@ -360,6 +420,40 @@
           }
         ],
         "summary": "Assign a role to a user (audited)",
+        "tags": [
+          "Admin — Identity, RBAC & Audit"
+        ]
+      }
+    },
+    "/v1/admin/users/{userId}/learning-session/reset": {
+      "post": {
+        "description": "Revokes all active Better Auth DB sessions and clears the learner's single-device learning lock so they can sign in on a new device (e.g. after losing a phone/laptop). Accepts user ID or email. Requires admin MFA and `learning.session.transfer`.",
+        "operationId": "adminResetLearnerSession",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "User ID or email",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Learner sessions revoked"
+          },
+          "404": {
+            "description": "Learner account not found"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Support-assisted reset of a learner's single-device session (audited)",
         "tags": [
           "Admin — Identity, RBAC & Audit"
         ]
@@ -2176,6 +2270,21 @@
           }
         },
         "summary": "Create or schedule a segmented email campaign (events, learners, cohorts, enquiries, booking_clients; no shop)",
+        "tags": [
+          "Notifications, Campaigns & System Ops"
+        ]
+      }
+    },
+    "/v1/admin/campaigns/test": {
+      "post": {
+        "operationId": "adminSendTestCampaignEmail",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Send a single test preview email via Resend",
         "tags": [
           "Notifications, Campaigns & System Ops"
         ]

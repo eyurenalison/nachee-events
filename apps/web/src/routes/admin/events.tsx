@@ -31,7 +31,7 @@ import {
 	Trash2,
 	Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatMinorCurrency } from "@/components/checkout/checkout-flow";
 import { apiFetch } from "@/lib/api";
 import {
@@ -91,6 +91,60 @@ function AdminEventsPage() {
 
 	const eventsPage = usePagination(events, 10);
 	const regsPage = usePagination(registrations, 10);
+
+	// Hydrate live events from GET /v1/admin/events on load
+	useEffect(() => {
+		let active = true;
+		apiFetch<{
+			events?: Array<{
+				id: string;
+				slug: string;
+				title: string;
+				category?: string | null;
+				mode?: "in_person" | "virtual" | "hybrid";
+				eventDateLabel?: string | null;
+				venueLocation?: string | null;
+				capacity?: number | null;
+				isFree?: boolean;
+				priceMinor?: number | null;
+				summary?: string | null;
+				coverImageUrl?: string | null;
+				status?: "draft" | "published" | "closed";
+			}>;
+		}>("/v1/admin/events")
+			.then((data) => {
+				if (!active || !data.events?.length) return;
+				const existingIds = new Set(events.map((e) => e.id));
+				const existingSlugs = new Set(events.map((e) => e.slug));
+				for (const row of data.events) {
+					if (existingIds.has(row.id) || existingSlugs.has(row.slug)) continue;
+					createEvent({
+						title: row.title,
+						slug: row.slug,
+						category: row.category || "Masterclass",
+						mode: row.mode || "in_person",
+						eventDateLabel: row.eventDateLabel || "Upcoming",
+						venueLocation: row.venueLocation || "Nachee Studio",
+						capacity: row.capacity ?? 40,
+						isFree: row.isFree ?? true,
+						priceMinor: row.priceMinor ?? 0,
+						currency: "NGN",
+						summary: row.summary || "",
+						description: row.summary || "",
+						coverImageUrl:
+							row.coverImageUrl || "/images/hero-luxury-bright.jpg",
+						status: row.status === "draft" ? "draft" : "published",
+						formFields: [...SYSTEM_EVENT_FIELDS],
+					});
+				}
+			})
+			.catch(() => {
+				// Keep local events when offline
+			});
+		return () => {
+			active = false;
+		};
+	}, [createEvent, events]);
 
 	const editingEvent = editingEventId
 		? (events.find((e) => e.id === editingEventId) ?? null)

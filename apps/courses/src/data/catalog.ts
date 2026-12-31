@@ -4,6 +4,10 @@ export interface CatalogLesson {
 	type: "video" | "reading" | "assignment";
 	durationMinutes: number;
 	isFreePreview: boolean;
+	summary: string;
+	previewVideoUrl?: string;
+	posterUrl?: string;
+	captionsUrl?: string;
 }
 
 export interface CatalogModule {
@@ -39,12 +43,18 @@ export interface CatalogCohort {
 	startDate: string;
 	endDate: string;
 	deliveryMode: string;
+	feeMinor: number;
+	currency: "NGN";
 	feeFormatted: string;
 	seatsLabel: string;
 	image: string;
 	description: string;
 	highlights: string[];
 }
+
+// Fast-loading public preview clip used for Free Preview lessons until studio R2 previews are attached
+const DEFAULT_PREVIEW_VIDEO_URL =
+	"https://assets.mixkit.co/videos/41645/41645-720.mp4";
 
 export const CATALOG_COHORTS: readonly CatalogCohort[] = [
 	{
@@ -56,12 +66,15 @@ export const CATALOG_COHORTS: readonly CatalogCohort[] = [
 		startDate: "Feb 15, 2027",
 		endDate: "Apr 12, 2027",
 		deliveryMode: "Online Live + Recorded",
+		feeMinor: 25_000_000,
+		currency: "NGN",
 		feeFormatted: "₦250,000",
-		seatsLabel: "Unlimited Seats",
+		seatsLabel: "Open Enrollment",
 		image: "/images/course-wedding.jpg",
 		description:
 			"An 8-week cohort combining structured video masterclasses, live studio Q&As, and real-world luxury wedding & event production playbooks.",
 		highlights: [
+			"2 full courses included with structured modules & lessons",
 			"Private 720p HD video lessons with WebVTT captions",
 			"Pinned immutable curriculum & downloadable run-of-show templates",
 			"Verified Nachee Events completion certificate",
@@ -76,14 +89,16 @@ export const CATALOG_COHORTS: readonly CatalogCohort[] = [
 		startDate: "Mar 08, 2027",
 		endDate: "Apr 19, 2027",
 		deliveryMode: "Hybrid Studio + Online",
+		feeMinor: 18_500_000,
+		currency: "NGN",
 		feeFormatted: "₦185,000",
-		seatsLabel: "Unlimited Seats",
+		seatsLabel: "Open Enrollment",
 		image: "/images/course-baking.jpg",
 		description:
 			"A 6-week patisserie and sculptural cake engineering cohort led by the Nachee Baking Studio — from multi-tier dowelling to pricing for profit.",
 		highlights: [
-			"Step-by-step studio camera demonstrations",
-			"Tropical-climate structural engineering & transport guides",
+			"Step-by-step overhead studio camera demonstrations",
+			"Tropical-climate structural engineering & safe transport guides",
 			"Verified Nachee Events completion certificate",
 		],
 	},
@@ -96,8 +111,10 @@ export const CATALOG_COHORTS: readonly CatalogCohort[] = [
 		startDate: "Apr 20, 2027",
 		endDate: "Jun 01, 2027",
 		deliveryMode: "Online Live + Recorded",
+		feeMinor: 22_000_000,
+		currency: "NGN",
 		feeFormatted: "₦220,000",
-		seatsLabel: "Unlimited Seats",
+		seatsLabel: "Open Enrollment",
 		image: "/images/course-corporate.jpg",
 		description:
 			"Master executive conferences, product launches, and high-touch corporate galas — from client scoping and sponsor staging to seamless show-calling.",
@@ -143,6 +160,9 @@ export const CATALOG_COURSES: readonly CatalogCourse[] = [
 						type: "video",
 						durationMinutes: 18,
 						isFreePreview: true,
+						summary:
+							"How to lead warm, structured client consultations, define scope boundaries, and transition smoothly into an itemized proposal.",
+						previewVideoUrl: DEFAULT_PREVIEW_VIDEO_URL,
 					},
 					{
 						id: "l-2",
@@ -150,6 +170,8 @@ export const CATALOG_COURSES: readonly CatalogCourse[] = [
 						type: "video",
 						durationMinutes: 24,
 						isFreePreview: false,
+						summary:
+							"Structuring transparent itemized quotations, deposit milestones, and clear refund/reschedule terms.",
 					},
 				],
 			},
@@ -166,6 +188,8 @@ export const CATALOG_COURSES: readonly CatalogCourse[] = [
 						type: "video",
 						durationMinutes: 22,
 						isFreePreview: false,
+						summary:
+							"Directing florists, bakers, lighting, and hospitality teams with calm precision on event day.",
 					},
 					{
 						id: "l-4",
@@ -173,6 +197,57 @@ export const CATALOG_COURSES: readonly CatalogCourse[] = [
 						type: "assignment",
 						durationMinutes: 30,
 						isFreePreview: false,
+						summary:
+							"Build a complete venue load-in, ceremony cue, and reception production sheet for a 300-guest luxury wedding.",
+					},
+				],
+			},
+		],
+	},
+	{
+		id: "crs-1b",
+		cohortSlug: "spring-2027-luxury-event-direction",
+		slug: "floral-styling-tablescape-architecture",
+		title: "Floral Styling & Tablescape Architecture",
+		subtitle: "Spatial design, lighting moodboards, and cohesive room styling",
+		track: "Event Management",
+		level: "All Levels",
+		instructorName: "Nachee Design Studio",
+		instructorRole: "Spatial & Floral Styling Lead",
+		image: "/images/course-wedding.jpg",
+		summary:
+			"Translate client moodboards into cohesive luxury dining halls, sculptural floral installations, and editorial lighting plans.",
+		learningOutcomes: [
+			"Create repeatable spatial floorplans and focal-point dining layouts",
+			"Balance floral budgets, linen textures, and warm evening lighting",
+			"Coordinate decor load-in and room flips without delaying guest seating",
+		],
+		modules: [
+			{
+				id: "m-1b-1",
+				title: "Module 1: Moodboards & Spatial Flow",
+				releaseLabel: "Week 3",
+				description:
+					"Plan guest sightlines, sweetheart stages, and editorial color palettes.",
+				lessons: [
+					{
+						id: "l-1b-1",
+						title: "Editorial Color Palettes & Material Pairing",
+						type: "video",
+						durationMinutes: 19,
+						isFreePreview: true,
+						summary:
+							"How to pair linens, glassware, florals, and candlelight so every camera angle looks editorial.",
+						previewVideoUrl: DEFAULT_PREVIEW_VIDEO_URL,
+					},
+					{
+						id: "l-1b-2",
+						title: "Venue Load-In & Decor Turnaround Checklists",
+						type: "reading",
+						durationMinutes: 15,
+						isFreePreview: false,
+						summary:
+							"Step-by-step staging checklists for managing floral and rigging crews on tight hotel access windows.",
 					},
 				],
 			},
@@ -211,6 +286,9 @@ export const CATALOG_COURSES: readonly CatalogCourse[] = [
 						type: "video",
 						durationMinutes: 26,
 						isFreePreview: true,
+						summary:
+							"Learn exact dowel placement, center-rod anchoring, and board stacking for tall celebration tiers.",
+						previewVideoUrl: DEFAULT_PREVIEW_VIDEO_URL,
 					},
 					{
 						id: "l-6",
@@ -218,6 +296,26 @@ export const CATALOG_COURSES: readonly CatalogCourse[] = [
 						type: "video",
 						durationMinutes: 28,
 						isFreePreview: false,
+						summary:
+							"Paneling techniques for razor-sharp edges and climate-safe delivery to reception venues.",
+					},
+				],
+			},
+			{
+				id: "m-3b",
+				title: "Module 2: Wired Sugar Floristry & Pricing",
+				releaseLabel: "Week 2",
+				description:
+					"Delicate botanical sugar petals and profitable bespoke baking quotes.",
+				lessons: [
+					{
+						id: "l-6b",
+						title: "Sculpting & Dusting Blush Sugar Roses",
+						type: "video",
+						durationMinutes: 31,
+						isFreePreview: false,
+						summary:
+							"Petal-by-petal wiring, vein texturing, and soft matte dusting for natural-looking sugar arrangements.",
 					},
 				],
 			},
@@ -248,21 +346,26 @@ export const CATALOG_COURSES: readonly CatalogCourse[] = [
 				title: "Module 1: Corporate Proposals & Stage Architecture",
 				releaseLabel: "Week 1",
 				description:
-					"Aligning brand objectives with venue capacity, AV cues, and guest flow.",
+					"Win corporate briefs and design crisp keynote, AV, and VIP hospitality zones.",
 				lessons: [
 					{
 						id: "l-7",
-						title: "Executive Event Scoping & Budget Architecture",
+						title: "Responding to Corporate RFPs & Budget Decks",
 						type: "video",
 						durationMinutes: 20,
 						isFreePreview: true,
+						summary:
+							"How to structure clear corporate proposals, production fees, and stakeholder sign-off milestones.",
+						previewVideoUrl: DEFAULT_PREVIEW_VIDEO_URL,
 					},
 					{
 						id: "l-8",
-						title: "Show-Calling & VIP Check-In Operations",
+						title: "Show-Calling, AV Cue Sheets & VIP Check-In",
 						type: "video",
 						durationMinutes: 25,
 						isFreePreview: false,
+						summary:
+							"Coordinating stage managers, lighting technicians, and rapid VIP accreditation on event night.",
 					},
 				],
 			},
@@ -274,17 +377,27 @@ export function countLessons(modules: readonly CatalogModule[]): number {
 	return modules.reduce((sum, m) => sum + m.lessons.length, 0);
 }
 
-export function formatRuntime(modules: readonly CatalogModule[]): string {
-	const mins = modules.reduce(
+export function countCourseRuntimeMinutes(
+	modules: readonly CatalogModule[],
+): number {
+	return modules.reduce(
 		(sum, m) => sum + m.lessons.reduce((ls, l) => ls + l.durationMinutes, 0),
 		0,
 	);
-	if (mins < 60) return `${mins}m`;
-	const h = Math.floor(mins / 60);
-	const rem = mins % 60;
-	return rem > 0 ? `${h}h ${rem}m` : `${h}h`;
 }
 
-export function pluralize(count: number, singular: string): string {
-	return `${count} ${singular}${count === 1 ? "" : "s"}`;
+export function formatRuntime(modules: readonly CatalogModule[]): string {
+	const mins = countCourseRuntimeMinutes(modules);
+	const hrs = Math.floor(mins / 60);
+	const rem = mins % 60;
+	if (hrs === 0) return `${rem}m`;
+	return rem === 0 ? `${hrs}h` : `${hrs}h ${rem}m`;
+}
+
+export function pluralize(
+	count: number,
+	singular: string,
+	plural = `${singular}s`,
+): string {
+	return `${count} ${count === 1 ? singular : plural}`;
 }

@@ -1,6 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BrandLogo, Input, Label, toast } from "@nachee/ui";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	useNavigate,
+	useRouterState,
+} from "@tanstack/react-router";
 import {
 	ArrowRight,
 	Check,
@@ -13,11 +18,12 @@ import {
 	User,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
 	evaluatePasswordStrength,
+	parseSafeRedirect,
 	resendVerificationEmail,
 	signUpLearner,
 } from "@/lib/learner-auth";
@@ -59,10 +65,29 @@ function LearnerRegisterPage() {
 	>(null);
 	const { learner, setFromPrincipal } = useLearnerAuthStore();
 	const navigate = useNavigate();
+	const searchStr = useRouterState({
+		select: (state) => state.location.searchStr,
+	});
+	const safeRedirectRef = useRef<string | null>(
+		parseSafeRedirect(
+			searchStr ||
+				(typeof window !== "undefined" ? window.location.search : ""),
+		),
+	);
+	const parsedCurrent = parseSafeRedirect(searchStr);
+	if (parsedCurrent) {
+		safeRedirectRef.current = parsedCurrent;
+	}
+	const safeRedirect = safeRedirectRef.current;
+	const didRedirectRef = useRef(false);
 
 	useEffect(() => {
-		if (learner) {
-			void navigate({ to: "/dashboard", replace: true });
+		if (learner && !didRedirectRef.current) {
+			didRedirectRef.current = true;
+			void navigate({
+				to: safeRedirectRef.current ?? "/dashboard",
+				replace: true,
+			});
 		}
 	}, [learner, navigate]);
 
@@ -93,6 +118,7 @@ function LearnerRegisterPage() {
 				name: values.name,
 				email: values.email,
 				password: values.password,
+				callbackPath: safeRedirect ?? "/dashboard",
 			});
 			if (result.requiresVerification || !result.principal) {
 				setVerificationEmailSentTo(result.email);
@@ -101,7 +127,11 @@ function LearnerRegisterPage() {
 			}
 			setFromPrincipal(result.principal);
 			toast.success(`Welcome to Nachee Events, ${result.principal.name}!`);
-			void navigate({ to: "/dashboard", replace: true });
+			if (safeRedirect) {
+				void navigate({ to: safeRedirect, replace: true });
+			} else {
+				void navigate({ to: "/dashboard", replace: true });
+			}
 		} catch (error) {
 			const message =
 				error instanceof Error
@@ -194,7 +224,10 @@ function LearnerRegisterPage() {
 								<button
 									type="button"
 									onClick={async () => {
-										await resendVerificationEmail(verificationEmailSentTo);
+										await resendVerificationEmail(
+											verificationEmailSentTo,
+											safeRedirect ?? "/dashboard",
+										);
 										toast.success("Verification email resent.");
 									}}
 									className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-emerald-300 bg-white px-4 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
@@ -432,6 +465,11 @@ function LearnerRegisterPage() {
 							Already have an account?{" "}
 							<Link
 								to="/login"
+								search={
+									safeRedirect
+										? ({ redirect: safeRedirect } as Record<string, string>)
+										: ({} as Record<string, string>)
+								}
 								className="font-semibold text-purple-brand hover:underline"
 							>
 								Sign in

@@ -133,6 +133,14 @@ export const DEFAULT_PERMISSIONS = [
 		code: "media.write",
 		description: "Upload and manage public/private media assets",
 	},
+	{
+		code: "courses.read",
+		description: "View courses, versions, and cohorts in Admin",
+	},
+	{
+		code: "courses.write",
+		description: "Create and publish courses, versions, and cohorts",
+	},
 	{ code: "finance.refund", description: "Issue audited payment refunds" },
 	{
 		code: "learning.session.transfer",

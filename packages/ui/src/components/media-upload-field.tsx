@@ -28,6 +28,65 @@ function formatFileSize(bytes: number): string {
 	return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+function captureVideoPosterFrame(file: File): Promise<string | null> {
+	return new Promise((resolve) => {
+		if (!file.type.startsWith("video/")) {
+			resolve(null);
+			return;
+		}
+		const objectUrl = URL.createObjectURL(file);
+		const video = document.createElement("video");
+		video.preload = "auto";
+		video.muted = true;
+		video.playsInline = true;
+		let done = false;
+		const finish = (dataUrl: string | null) => {
+			if (done) return;
+			done = true;
+			URL.revokeObjectURL(objectUrl);
+			video.removeAttribute("src");
+			video.load();
+			resolve(dataUrl);
+		};
+		const timer = window.setTimeout(() => finish(null), 4000);
+		video.onerror = () => {
+			window.clearTimeout(timer);
+			finish(null);
+		};
+		video.onloadedmetadata = () => {
+			const dur = Number.isFinite(video.duration) ? video.duration : 0;
+			try {
+				video.currentTime =
+					dur > 0 ? Math.min(1.2, Math.max(0.2, dur * 0.15)) : 0.2;
+			} catch {
+				window.clearTimeout(timer);
+				finish(null);
+			}
+		};
+		video.onseeked = () => {
+			window.clearTimeout(timer);
+			try {
+				const vw = video.videoWidth || 480;
+				const vh = video.videoHeight || 270;
+				const scale = Math.min(1, 480 / vw);
+				const canvas = document.createElement("canvas");
+				canvas.width = Math.max(1, Math.round(vw * scale));
+				canvas.height = Math.max(1, Math.round(vh * scale));
+				const ctx = canvas.getContext("2d");
+				if (ctx) {
+					ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+					finish(canvas.toDataURL("image/jpeg", 0.8));
+					return;
+				}
+			} catch {
+				// Ignore canvas security issues
+			}
+			finish(null);
+		};
+		video.src = objectUrl;
+	});
+}
+
 export function MediaUploadField({
 	label = "Upload from your device",
 	hint = "JPG, PNG, WebP or MP4 · Drag & drop or click to browse",
@@ -42,10 +101,15 @@ export function MediaUploadField({
 	const inputId = useId();
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const [dragging, setDragging] = useState(false);
-	const [lastFileMeta, setLastFileMeta] = useState<string | null>(null);
+	const [lastFileMeta, setLastFileMeta] = useState<{
+		name: string;
+		sizeLabel: string;
+		ext: string;
+	} | null>(null);
 	const [lastMediaType, setLastMediaType] = useState<"photo" | "video" | null>(
 		null,
 	);
+	const [videoPosterUrl, setVideoPosterUrl] = useState<string | null>(null);
 
 	function processFiles(fileList: FileList | null) {
 		if (!fileList || fileList.length === 0) return;
@@ -60,8 +124,21 @@ export function MediaUploadField({
 
 		const first = parsed[0];
 		if (first) {
-			setLastFileMeta(`${first.name} (${formatFileSize(first.sizeBytes)})`);
+			const ext =
+				first.name.split(".").pop()?.toUpperCase() ||
+				(first.mediaType === "video" ? "MP4" : "IMG");
+			setLastFileMeta({
+				name: first.name,
+				sizeLabel: formatFileSize(first.sizeBytes),
+				ext,
+			});
 			setLastMediaType(first.mediaType);
+			setVideoPosterUrl(null);
+			if (first.mediaType === "video") {
+				void captureVideoPosterFrame(first.file).then((poster) => {
+					if (poster) setVideoPosterUrl(poster);
+				});
+			}
 			onFileSelected(first);
 		}
 		if (multiple && onMultipleSelected && parsed.length > 0) {
@@ -86,7 +163,7 @@ export function MediaUploadField({
 		currentPreviewUrl?.includes("video");
 
 	return (
-		<div className="space-y-2.5">
+		<div className="space-y-2">
 			{label && (
 				<label
 					htmlFor={inputId}
@@ -104,10 +181,10 @@ export function MediaUploadField({
 				}}
 				onDragLeave={() => setDragging(false)}
 				onDrop={handleDrop}
-				className={`relative border-2 border-dashed p-4 transition-colors ${
+				className={`relative rounded-2xl border-2 border-dashed p-4 transition-all ${
 					dragging
-						? "border-purple-deep bg-blush/40"
-						: "border-border-subtle bg-editorial/60 hover:border-purple-brand"
+						? "border-purple-deep bg-blush/50 shadow-xs"
+						: "border-border-subtle bg-editorial/40 hover:border-purple-brand/60 hover:bg-editorial/70"
 				}`}
 			>
 				<input
@@ -121,12 +198,28 @@ export function MediaUploadField({
 				/>
 
 				{currentPreviewUrl ? (
-					<div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-						<div className="relative h-24 w-32 shrink-0 overflow-hidden border border-border-subtle bg-canvas">
+					<div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+						<div className="relative h-24 w-36 shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-canvas shadow-xs">
 							{isVideo ? (
-								<div className="flex h-full w-full items-center justify-center bg-stage text-white">
-									<Film className="size-6" />
-								</div>
+								videoPosterUrl ? (
+									<>
+										<img
+											src={videoPosterUrl}
+											alt={currentPreviewAlt}
+											className="h-full w-full object-cover"
+										/>
+										<span className="absolute bottom-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-white">
+											Video
+										</span>
+									</>
+								) : (
+									<div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-stage text-white">
+										<Film className="size-6 text-blush" />
+										<span className="font-mono text-[9px] uppercase text-white/75">
+											Video
+										</span>
+									</div>
+								)
 							) : (
 								<img
 									src={currentPreviewUrl}
@@ -135,18 +228,32 @@ export function MediaUploadField({
 								/>
 							)}
 						</div>
-						<div className="min-w-0 flex-1 space-y-2">
-							<p className="truncate text-xs font-medium text-ink">
-								{lastFileMeta ?? "Current media selected"}
-							</p>
+
+						<div className="min-w-0 flex-1 space-y-2.5">
+							<div className="space-y-1">
+								<p className="truncate text-sm font-semibold text-ink">
+									{lastFileMeta?.name ?? "Selected media"}
+								</p>
+								{lastFileMeta && (
+									<div className="flex items-center gap-1.5">
+										<span className="rounded-full bg-blush px-2 py-0.5 font-mono text-[10px] font-semibold text-purple-deep">
+											{lastFileMeta.ext}
+										</span>
+										<span className="font-mono text-[11px] text-ink-muted">
+											{lastFileMeta.sizeLabel}
+										</span>
+									</div>
+								)}
+							</div>
+
 							<div className="flex flex-wrap gap-2">
 								<button
 									type="button"
 									onClick={() => inputRef.current?.click()}
-									className="inline-flex min-h-9 items-center gap-1.5 border border-ink bg-canvas px-3 text-xs font-semibold text-ink hover:bg-purple-deep hover:border-purple-deep hover:text-white cursor-pointer"
+									className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-purple-deep hover:bg-purple-deep hover:text-white"
 								>
 									<Upload className="size-3.5" aria-hidden="true" />
-									Replace from Device
+									Replace
 								</button>
 								{onClear && (
 									<button
@@ -154,9 +261,10 @@ export function MediaUploadField({
 										onClick={() => {
 											setLastFileMeta(null);
 											setLastMediaType(null);
+											setVideoPosterUrl(null);
 											onClear();
 										}}
-										className="inline-flex min-h-9 items-center gap-1 border border-border-subtle bg-canvas px-2.5 text-xs text-ink-muted hover:border-ink hover:text-ink cursor-pointer"
+										className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-canvas px-3 text-xs font-medium text-ink-muted transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
 									>
 										<X className="size-3.5" aria-hidden="true" />
 										Remove
@@ -169,10 +277,14 @@ export function MediaUploadField({
 					<button
 						type="button"
 						onClick={() => inputRef.current?.click()}
-						className="flex w-full flex-col items-center justify-center gap-2 py-4 text-center cursor-pointer"
+						className="group flex w-full cursor-pointer flex-col items-center justify-center gap-2 py-5 text-center"
 					>
-						<div className="inline-flex size-11 items-center justify-center border border-purple-brand/30 bg-canvas text-purple-deep">
-							<ImageIcon className="size-5" aria-hidden="true" />
+						<div className="inline-flex size-11 items-center justify-center rounded-xl border border-purple-brand/25 bg-canvas text-purple-deep shadow-xs transition-transform group-hover:scale-105">
+							{accept.startsWith("video/") ? (
+								<Film className="size-5" aria-hidden="true" />
+							) : (
+								<ImageIcon className="size-5" aria-hidden="true" />
+							)}
 						</div>
 						<div>
 							<p className="text-sm font-semibold text-ink">

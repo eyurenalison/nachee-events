@@ -1,4 +1,5 @@
 import {
+	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
@@ -8,8 +9,9 @@ import {
 	toast,
 	usePagination,
 } from "@nachee/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ExternalLink, MoreHorizontal } from "lucide-react";
+import { ExternalLink, Loader2, MoreHorizontal, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { apiFetch, buildFallbackWhatsAppUrl } from "@/lib/api";
 
@@ -43,8 +45,59 @@ const SAMPLE_ENQUIRIES: EnquiryRow[] = [
 ];
 
 function AdminEnquiriesPage() {
-	const [enquiries, setEnquiries] = useState<EnquiryRow[]>(SAMPLE_ENQUIRIES);
+	const queryClient = useQueryClient();
 	const [statusFilter, setStatusFilter] = useState<string>("all");
+
+	const enquiriesQuery = useQuery({
+		queryKey: ["admin", "enquiries", "list"],
+		queryFn: () =>
+			apiFetch<{
+				enquiries?: Array<{
+					id: string;
+					fullName: string;
+					email: string;
+					phone?: string | null;
+					categorySlug: string;
+					eventDateText?: string | null;
+					message: string;
+					status: string;
+					createdAt: string;
+				}>;
+			}>("/v1/admin/enquiries"),
+		staleTime: 60_000,
+		refetchOnWindowFocus: false,
+	});
+
+	const liveEnquiries: EnquiryRow[] = (
+		enquiriesQuery.data?.enquiries ?? []
+	).map((row) => ({
+		id: row.id,
+		fullName: row.fullName,
+		email: row.email,
+		phone: row.phone ?? "",
+		categorySlug: row.categorySlug,
+		eventDateText: row.eventDateText ?? "Flexible",
+		message: row.message,
+		status:
+			row.status === "contacted" ||
+			row.status === "quoted" ||
+			row.status === "archived"
+				? row.status
+				: "new",
+		createdAt: row.createdAt
+			? new Date(row.createdAt).toLocaleDateString("en-US", {
+					month: "short",
+					day: "numeric",
+					hour: "2-digit",
+					minute: "2-digit",
+				})
+			: "Today",
+	}));
+
+	const enquiries =
+		enquiriesQuery.isError && liveEnquiries.length === 0
+			? SAMPLE_ENQUIRIES
+			: liveEnquiries;
 
 	const filtered =
 		statusFilter === "all"
@@ -54,17 +107,19 @@ function AdminEnquiriesPage() {
 	const pagination = usePagination(filtered, 10);
 
 	async function updateStatus(id: string, status: EnquiryStatus) {
-		setEnquiries((prev) =>
-			prev.map((row) => (row.id === id ? { ...row, status } : row)),
-		);
 		try {
 			await apiFetch(`/v1/admin/enquiries/${id}`, {
 				method: "PATCH",
 				body: JSON.stringify({ status }),
 			});
+			await queryClient.invalidateQueries({
+				queryKey: ["admin", "enquiries", "list"],
+			});
 			toast.success(`Enquiry marked ${status}.`);
-		} catch {
-			toast.success(`Enquiry status updated to ${status}.`);
+		} catch (err) {
+			toast.error(
+				err instanceof Error ? err.message : "Failed to update enquiry status.",
+			);
 		}
 	}
 
@@ -83,7 +138,21 @@ function AdminEnquiriesPage() {
 						status or open an explicit WhatsApp follow-up from each row menu.
 					</p>
 				</div>
-				<div className="flex flex-wrap gap-1.5">
+				<div className="flex flex-wrap items-center gap-1.5">
+					<Button
+						type="button"
+						size="sm"
+						variant="outline"
+						onClick={() => {
+							void enquiriesQuery.refetch();
+							toast.success("Enquiries refreshed.");
+						}}
+					>
+						<RefreshCw
+							className={`mr-1.5 size-3.5 ${enquiriesQuery.isFetching ? "animate-spin" : ""}`}
+						/>
+						Refresh
+					</Button>
 					{(["all", "new", "contacted", "quoted", "archived"] as const).map(
 						(st) => (
 							<button
@@ -119,13 +188,27 @@ function AdminEnquiriesPage() {
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-border-subtle">
-							{pagination.pageItems.length === 0 ? (
+							{enquiriesQuery.isLoading ? (
+								<tr>
+									<td
+										colSpan={5}
+										className="px-4 py-10 text-center text-sm text-ink-muted"
+									>
+										<span className="inline-flex items-center gap-2">
+											<Loader2 className="size-4 animate-spin text-purple-brand" />
+											Loading enquiries…
+										</span>
+									</td>
+								</tr>
+							) : pagination.pageItems.length === 0 ? (
 								<tr>
 									<td
 										colSpan={5}
 										className="px-4 py-8 text-center text-sm text-ink-muted"
 									>
-										No enquiries in this status.
+										No enquiries in this status. Guest submissions from{" "}
+										<span className="font-mono">/consult</span> appear here
+										automatically.
 									</td>
 								</tr>
 							) : (

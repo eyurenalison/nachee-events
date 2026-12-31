@@ -25,6 +25,7 @@ import {
 	Users,
 } from "lucide-react";
 import { useState } from "react";
+import { apiFetch } from "@/lib/api";
 
 type StaffRole =
 	| "super_admin"
@@ -179,6 +180,12 @@ function AdminSystemPage() {
 	const [inviteName, setInviteName] = useState("");
 	const [inviteEmail, setInviteEmail] = useState("");
 	const [inviteRole, setInviteRole] = useState<StaffRole>("operations_admin");
+	const [inviting, setInviting] = useState(false);
+	const [lastInviteLink, setLastInviteLink] = useState<{
+		email: string;
+		url: string;
+		emailSent: boolean;
+	} | null>(null);
 
 	const [auditSearch, setAuditSearch] = useState("");
 	const [auditCat, setAuditCat] = useState<
@@ -198,17 +205,12 @@ function AdminSystemPage() {
 
 	async function handleManualRefresh() {
 		try {
-			const res = await fetch("/v1/admin/system/overview", {
-				credentials: "include",
-			});
-			if (res.ok) {
-				const data = (await res.json()) as {
-					r2Quota?: { usedBytes?: number };
-				};
-				if (typeof data.r2Quota?.usedBytes === "number") {
-					setR2UsedBytes(data.r2Quota.usedBytes);
-					setR2SourceLabel("Live from Nachee PostgreSQL media_assets");
-				}
+			const data = await apiFetch<{
+				r2Quota?: { usedBytes?: number };
+			}>("/v1/admin/system/overview");
+			if (typeof data.r2Quota?.usedBytes === "number") {
+				setR2UsedBytes(data.r2Quota.usedBytes);
+				setR2SourceLabel("Live from Nachee PostgreSQL media_assets");
 			}
 		} catch {
 			// Local preview without live API session keeps truthful 0 B tracked state
@@ -231,30 +233,63 @@ function AdminSystemPage() {
 	const staffPage = usePagination(staff, 8);
 	const auditPage = usePagination(filteredAudit, 8);
 
-	function handleInviteStaff(e: React.FormEvent) {
+	async function handleInviteStaff(e: React.FormEvent) {
 		e.preventDefault();
 		if (!inviteName.trim() || !inviteEmail.trim()) {
 			toast.error("Enter staff name and email.");
 			return;
 		}
-		setStaff((prev) => [
-			{
-				id: `usr-${Date.now()}`,
-				name: inviteName.trim(),
-				email: inviteEmail.trim().toLowerCase(),
-				role: inviteRole,
-				mfaEnabled: false,
-				status: "active",
-				lastActive: "Invited just now",
-			},
-			...prev,
-		]);
-		toast.success(
-			`Invited ${inviteName.trim()} as ${ROLE_DESCRIPTIONS[inviteRole].label}.`,
-		);
-		setInviteName("");
-		setInviteEmail("");
-		setInviteOpen(false);
+		const apiRoleCode =
+			inviteRole === "operations_admin" ? "admin" : inviteRole;
+		setInviting(true);
+		try {
+			const res = await apiFetch<{
+				invited: boolean;
+				email: string;
+				inviteUrl: string;
+				emailSent: boolean;
+			}>("/v1/admin/users/invite", {
+				method: "POST",
+				body: JSON.stringify({
+					name: inviteName.trim(),
+					email: inviteEmail.trim().toLowerCase(),
+					roleCode: apiRoleCode,
+				}),
+			});
+			setLastInviteLink({
+				email: res.email,
+				url: res.inviteUrl,
+				emailSent: res.emailSent,
+			});
+			setStaff((prev) => [
+				{
+					id: `usr-${Date.now()}`,
+					name: inviteName.trim(),
+					email: res.email,
+					role: inviteRole,
+					mfaEnabled: false,
+					status: "active",
+					lastActive: res.emailSent
+						? "Invite email sent"
+						: "Invite link generated",
+				},
+				...prev,
+			]);
+			toast.success(
+				res.emailSent
+					? `Invitation email sent to ${res.email}!`
+					: `Invitation created for ${res.email} — copy the setup link below.`,
+			);
+			setInviteName("");
+			setInviteEmail("");
+			setInviteOpen(false);
+		} catch (err) {
+			toast.error(
+				err instanceof Error ? err.message : "Unable to send staff invitation.",
+			);
+		} finally {
+			setInviting(false);
+		}
 	}
 
 	function handleReplayJob(jobId: string) {
@@ -333,6 +368,43 @@ function AdminSystemPage() {
 				</div>
 			</div>
 
+			{/* Latest Staff Invite Link Banner (Copyable 48h Link) */}
+			{lastInviteLink && (
+				<div className="flex flex-col justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
+					<div className="min-w-0">
+						<p className="text-xs font-bold text-emerald-900">
+							{lastInviteLink.emailSent
+								? `Invite email sent to ${lastInviteLink.email} (valid 48h)`
+								: `48-hour invite link ready for ${lastInviteLink.email}`}
+						</p>
+						<p className="mt-0.5 truncate font-mono text-[11px] text-emerald-800">
+							{lastInviteLink.url}
+						</p>
+					</div>
+					<div className="flex shrink-0 items-center gap-2">
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={() => {
+								void navigator.clipboard.writeText(lastInviteLink.url);
+								toast.success("Invite link copied to clipboard.");
+							}}
+						>
+							Copy Link
+						</Button>
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={() => setLastInviteLink(null)}
+						>
+							Dismiss
+						</Button>
+					</div>
+				</div>
+			)}
+
 			{/* Invite Staff Inline Panel */}
 			{inviteOpen && (
 				<form
@@ -403,8 +475,8 @@ function AdminSystemPage() {
 						>
 							Cancel
 						</Button>
-						<Button type="submit" variant="deep">
-							Send Staff Invite
+						<Button type="submit" variant="deep" disabled={inviting}>
+							{inviting ? "Sending Invite…" : "Send Staff Invite"}
 						</Button>
 					</div>
 				</form>
