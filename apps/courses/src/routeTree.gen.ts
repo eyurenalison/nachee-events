@@ -17,6 +17,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as CheckoutSlugRouteImport } from './routes/checkout/$slug'
 import { Route as CohortsSlugRouteImport } from './routes/cohorts/$slug'
 import { Route as CoursesIndexRouteImport } from './routes/courses/index'
 import { Route as CoursesSlugRouteImport } from './routes/courses/$slug'
@@ -62,6 +63,11 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CheckoutSlugRoute = CheckoutSlugRouteImport.update({
+  id: '/checkout/$slug',
+  path: '/checkout/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CohortsSlugRoute = CohortsSlugRouteImport.update({
   id: '/cohorts/$slug',
   path: '/cohorts/$slug',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
+  '/checkout/$slug': typeof CheckoutSlugRoute
   '/cohorts/$slug': typeof CohortsSlugRoute
   '/courses/$slug': typeof CoursesSlugRoute
   '/learn/$slug': typeof LearnSlugRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
+  '/checkout/$slug': typeof CheckoutSlugRoute
   '/cohorts/$slug': typeof CohortsSlugRoute
   '/courses/$slug': typeof CoursesSlugRoute
   '/learn/$slug': typeof LearnSlugRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/notifications': typeof NotificationsRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
+  '/checkout/$slug': typeof CheckoutSlugRoute
   '/cohorts/$slug': typeof CohortsSlugRoute
   '/courses/$slug': typeof CoursesSlugRoute
   '/learn/$slug': typeof LearnSlugRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/profile'
     | '/register'
+    | '/checkout/$slug'
     | '/cohorts/$slug'
     | '/courses/$slug'
     | '/learn/$slug'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/profile'
     | '/register'
+    | '/checkout/$slug'
     | '/cohorts/$slug'
     | '/courses/$slug'
     | '/learn/$slug'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/profile'
     | '/register'
+    | '/checkout/$slug'
     | '/cohorts/$slug'
     | '/courses/$slug'
     | '/learn/$slug'
@@ -178,6 +190,7 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
+  CheckoutSlugRoute: typeof CheckoutSlugRoute
   CohortsSlugRoute: typeof CohortsSlugRoute
   LearnSlugRoute: typeof LearnSlugRoute
 }
@@ -240,6 +253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/checkout/$slug': {
+      id: '/checkout/$slug'
+      path: '/checkout/$slug'
+      fullPath: '/checkout/$slug'
+      preLoaderRoute: typeof CheckoutSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cohorts/$slug': {
       id: '/cohorts/$slug'
       path: '/cohorts/$slug'
@@ -294,6 +314,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
+  CheckoutSlugRoute: CheckoutSlugRoute,
   CohortsSlugRoute: CohortsSlugRoute,
   LearnSlugRoute: LearnSlugRoute,
 }

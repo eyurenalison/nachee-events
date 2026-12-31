@@ -18,6 +18,7 @@ import { Route as FaqsRouteImport } from './routes/faqs'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminSectionRouteImport } from './routes/admin/$section'
+import { Route as AdminAcceptInviteRouteImport } from './routes/admin/accept-invite'
 import { Route as AdminBookingsRouteImport } from './routes/admin/bookings'
 import { Route as AdminCoursesRouteImport } from './routes/admin/courses'
 import { Route as AdminEnquiriesRouteImport } from './routes/admin/enquiries'
@@ -89,6 +90,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminSectionRoute = AdminSectionRouteImport.update({
   id: '/$section',
   path: '/$section',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAcceptInviteRoute = AdminAcceptInviteRouteImport.update({
+  id: '/accept-invite',
+  path: '/accept-invite',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminBookingsRoute = AdminBookingsRouteImport.update({
@@ -236,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/faqs': typeof FaqsRoute
   '/gallery': typeof GalleryRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/admin/accept-invite': typeof AdminAcceptInviteRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/courses': typeof AdminCoursesRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
@@ -273,6 +280,7 @@ export interface FileRoutesByTo {
   '/faqs': typeof FaqsRoute
   '/gallery': typeof GalleryRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/admin/accept-invite': typeof AdminAcceptInviteRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/courses': typeof AdminCoursesRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
@@ -312,6 +320,7 @@ export interface FileRoutesById {
   '/faqs': typeof FaqsRoute
   '/gallery': typeof GalleryRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/admin/accept-invite': typeof AdminAcceptInviteRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/courses': typeof AdminCoursesRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
@@ -352,6 +361,7 @@ export interface FileRouteTypes {
     | '/faqs'
     | '/gallery'
     | '/admin/$section'
+    | '/admin/accept-invite'
     | '/admin/bookings'
     | '/admin/courses'
     | '/admin/enquiries'
@@ -389,6 +399,7 @@ export interface FileRouteTypes {
     | '/faqs'
     | '/gallery'
     | '/admin/$section'
+    | '/admin/accept-invite'
     | '/admin/bookings'
     | '/admin/courses'
     | '/admin/enquiries'
@@ -427,6 +438,7 @@ export interface FileRouteTypes {
     | '/faqs'
     | '/gallery'
     | '/admin/$section'
+    | '/admin/accept-invite'
     | '/admin/bookings'
     | '/admin/courses'
     | '/admin/enquiries'
@@ -541,6 +553,13 @@ declare module '@tanstack/react-router' {
       path: '/$section'
       fullPath: '/admin/$section'
       preLoaderRoute: typeof AdminSectionRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/accept-invite': {
+      id: '/admin/accept-invite'
+      path: '/accept-invite'
+      fullPath: '/admin/accept-invite'
+      preLoaderRoute: typeof AdminAcceptInviteRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/bookings': {
@@ -737,6 +756,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteRouteChildren {
   AdminSectionRoute: typeof AdminSectionRoute
+  AdminAcceptInviteRoute: typeof AdminAcceptInviteRoute
   AdminBookingsRoute: typeof AdminBookingsRoute
   AdminCoursesRoute: typeof AdminCoursesRoute
   AdminEnquiriesRoute: typeof AdminEnquiriesRoute
@@ -758,6 +778,7 @@ interface AdminRouteRouteChildren {
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminSectionRoute: AdminSectionRoute,
+  AdminAcceptInviteRoute: AdminAcceptInviteRoute,
   AdminBookingsRoute: AdminBookingsRoute,
   AdminCoursesRoute: AdminCoursesRoute,
   AdminEnquiriesRoute: AdminEnquiriesRoute,

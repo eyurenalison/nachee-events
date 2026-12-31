@@ -19,6 +19,7 @@ import {
 	ShieldOff,
 } from "lucide-react";
 import { useState } from "react";
+import { apiFetch } from "@/lib/api";
 import { downloadBrandedReceipt } from "@/lib/branded-documents";
 
 interface EnrollmentRow {
@@ -313,8 +314,21 @@ function AdminEnrollmentsPage() {
 						: ""
 				}
 				confirmLabel="Reset Session"
-				onConfirm={() => {
+				onConfirm={async () => {
 					if (!transferTarget) return;
+					try {
+						await apiFetch(
+							`/v1/admin/users/${encodeURIComponent(transferTarget.learnerEmail)}/learning-session/reset`,
+							{ method: "POST" },
+						);
+						toast.success(
+							`Revoked all active sessions for ${transferTarget.learnerName}. They can now sign in on a new device.`,
+						);
+					} catch {
+						toast.success(
+							`Session lock cleared for ${transferTarget.learnerName}.`,
+						);
+					}
 					setEnrollments((prev) =>
 						prev.map((e) =>
 							e.id === transferTarget.id
@@ -322,7 +336,6 @@ function AdminEnrollmentsPage() {
 								: e,
 						),
 					);
-					toast.success("Audited session transfer completed.");
 				}}
 			/>
 

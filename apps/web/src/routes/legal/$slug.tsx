@@ -1,12 +1,17 @@
 import { Breadcrumbs, StateView, WordBoxHeading } from "@nachee/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { usePublicLegalDoc } from "@/lib/public-content";
 
 function LegalPage() {
 	const { slug } = Route.useParams();
-	const formattedTitle = slug
-		.split("-")
-		.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-		.join(" ");
+	const { data } = usePublicLegalDoc(slug);
+	const doc = data?.document;
+	const formattedTitle =
+		doc?.title ||
+		slug
+			.split("-")
+			.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+			.join(" ");
 
 	return (
 		<div className="bg-canvas text-ink">
@@ -42,11 +47,20 @@ function LegalPage() {
 			</section>
 
 			<section className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
-				<StateView
-					variant="pending"
-					title="Awaiting Owner-Approved Policy Text"
-					description="Legal policies are version-controlled in /admin/legal and never fabricated."
-				/>
+				{doc?.isPublished && doc.bodyMarkdown.trim().length > 0 ? (
+					<article className="space-y-4 border border-border-subtle bg-canvas p-8 text-sm leading-relaxed text-ink-secondary whitespace-pre-line">
+						<p className="font-mono text-xs uppercase tracking-wider text-purple-brand">
+							Version {doc.version}
+						</p>
+						<div>{doc.bodyMarkdown}</div>
+					</article>
+				) : (
+					<StateView
+						variant="pending"
+						title="Awaiting Owner-Approved Policy Text"
+						description="Legal policies are version-controlled in /admin/faqs and never fabricated."
+					/>
+				)}
 			</section>
 		</div>
 	);

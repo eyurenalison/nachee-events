@@ -16,7 +16,7 @@ import {
 } from "@nachee/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { Eye, EyeOff, MoreHorizontal, Plus, Star, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
 interface EditableWork {
@@ -96,6 +96,42 @@ function AdminWorksPage() {
 
 	const pagination = usePagination(works, 6);
 
+	useEffect(() => {
+		let active = true;
+		apiFetch<{
+			works?: Array<{
+				id: string;
+				slug: string;
+				title: string;
+				coverImageUrl?: string | null;
+				coverImageAlt?: string | null;
+				isFeatured?: boolean;
+				isPublished?: boolean;
+			}>;
+		}>("/v1/admin/cms/works")
+			.then((data) => {
+				if (!active || !data.works?.length) return;
+				setWorks(
+					data.works.map((w) => ({
+						id: w.id,
+						slug: w.slug,
+						title: w.title,
+						categorySlugs: ["weddings-traditional-and-white"],
+						coverImageUrl: w.coverImageUrl || "/images/story-wedding.jpg",
+						altText: w.coverImageAlt || w.title,
+						featured: Boolean(w.isFeatured),
+						isPublished: w.isPublished ?? true,
+					})),
+				);
+			})
+			.catch(() => {
+				// Keep seeded works when offline
+			});
+		return () => {
+			active = false;
+		};
+	}, []);
+
 	async function handleAddWork(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (!title.trim()) return;
@@ -116,7 +152,7 @@ function AdminWorksPage() {
 
 		setSubmitting(true);
 		try {
-			await apiFetch("/v1/admin/works", {
+			await apiFetch("/v1/admin/cms/works", {
 				method: "POST",
 				body: JSON.stringify({
 					slug: newWork.slug,

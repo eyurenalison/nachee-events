@@ -28,8 +28,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { CohortEditor } from "@/components/admin/cohort-editor";
+import { CohortWizard } from "@/components/admin/cohort-wizard";
 import { CourseStudio } from "@/components/admin/course-studio";
 import { formatMinorCurrency } from "@/components/checkout/checkout-flow";
+import { syncCohortToApi, syncCourseToApi } from "@/lib/courses-api";
 import {
 	type CohortRecord,
 	type CourseRecord,
@@ -65,6 +67,7 @@ function AdminCoursesPage() {
 		upsertCourse,
 		deleteCourse,
 		assignCourseToCohort,
+		reorderCourseInCohort,
 	} = useCoursesStore();
 
 	const [tab, setTab] = useState<"cohorts" | "courses">("cohorts");
@@ -117,9 +120,46 @@ function AdminCoursesPage() {
 	const coursesPage = usePagination(filteredCourses, 6);
 
 	if (view.mode === "cohort-editor") {
-		const activeCohort = view.cohortId
-			? (cohorts.find((c) => c.id === view.cohortId) ?? null)
-			: null;
+		if (!view.cohortId) {
+			return (
+				<CohortWizard
+					allCourses={courses}
+					onCancel={() => setView({ mode: "list" })}
+					onComplete={(saved, attachedCourseIds, nextAction) => {
+						upsertCohort(saved);
+						for (const courseId of attachedCourseIds) {
+							assignCourseToCohort(courseId, saved.id);
+						}
+						const linkedCourse = courses.find((c) =>
+							attachedCourseIds.includes(c.id),
+						);
+						void syncCohortToApi(saved, linkedCourse).then((synced) => {
+							if (synced?.serverCohortId) {
+								upsertCohort({
+									...saved,
+									serverCohortId: synced.serverCohortId,
+								});
+								toast.success(
+									`Cohort "${saved.name}" synced to live database.`,
+								);
+							}
+						});
+						toast.success(`Created cohort "${saved.name}".`);
+						if (nextAction === "create-course") {
+							setView({
+								mode: "course-studio",
+								courseId: null,
+								defaultCohortId: saved.id,
+								returnToCohortId: saved.id,
+							});
+						} else {
+							setView({ mode: "cohort-editor", cohortId: saved.id });
+						}
+					}}
+				/>
+			);
+		}
+		const activeCohort = cohorts.find((c) => c.id === view.cohortId) ?? null;
 		return (
 			<CohortEditor
 				cohort={activeCohort}
@@ -127,6 +167,13 @@ function AdminCoursesPage() {
 				onBack={() => setView({ mode: "list" })}
 				onSave={(saved) => {
 					upsertCohort(saved);
+					const linkedCourse = courses.find((c) => c.cohortId === saved.id);
+					void syncCohortToApi(saved, linkedCourse).then((synced) => {
+						if (synced?.serverCohortId) {
+							upsertCohort({ ...saved, serverCohortId: synced.serverCohortId });
+							toast.success(`"${saved.name}" synced to live database.`);
+						}
+					});
 					setView({ mode: "list" });
 				}}
 				onCreateCourseInCohort={(cohortId) => {
@@ -146,6 +193,9 @@ function AdminCoursesPage() {
 				}}
 				onAssignCourse={(courseId, cohortId) => {
 					assignCourseToCohort(courseId, cohortId);
+				}}
+				onReorderCourse={(cohortId, courseId, direction) => {
+					reorderCourseInCohort(cohortId, courseId, direction);
 				}}
 			/>
 		);
@@ -173,6 +223,34 @@ function AdminCoursesPage() {
 				onBack={handleExitCourseStudio}
 				onSave={(saved, publishNewVersion) => {
 					upsertCourse(saved, publishNewVersion);
+					void syncCourseToApi(saved, publishNewVersion).then((synced) => {
+						if (synced?.serverCourseId) {
+							const updatedCourse = {
+								...saved,
+								serverCourseId: synced.serverCourseId,
+								serverVersionId: synced.serverVersionId ?? undefined,
+							};
+							upsertCourse(updatedCourse, false);
+							const parentCohort = cohorts.find(
+								(ch) => ch.id === saved.cohortId,
+							);
+							if (parentCohort && !parentCohort.serverCohortId) {
+								void syncCohortToApi(parentCohort, updatedCourse).then(
+									(cohortSync) => {
+										if (cohortSync?.serverCohortId) {
+											upsertCohort({
+												...parentCohort,
+												serverCohortId: cohortSync.serverCohortId,
+											});
+										}
+									},
+								);
+							}
+							toast.success(
+								`"${saved.title}" persisted to live database & Courses site.`,
+							);
+						}
+					});
 					handleExitCourseStudio();
 				}}
 			/>
@@ -181,30 +259,21 @@ function AdminCoursesPage() {
 
 	return (
 		<div className="space-y-6">
-			{/* Top Header — Buttons stay cleanly side-by-side */}
+			{/* Top Header — Single Clear Primary CTA (+ Create Cohort) */}
 			<div className="flex flex-col justify-between gap-4 rounded-xl border border-border-subtle bg-canvas p-6 md:flex-row md:items-center">
 				<div className="max-w-xl">
 					<p className="text-mono-meta text-purple-brand">
-						Learning &amp; Curriculum
+						Cohort-First Learning Studio
 					</p>
 					<h1 className="text-heading-card mt-1 text-2xl text-ink">
-						Cohorts &amp; Courses
+						Cohorts &amp; Curriculum
 					</h1>
 					<p className="mt-1 text-sm text-ink-secondary">
-						Schedule cohorts with durations and thumbnails, then build
-						structured courses with modules and lessons inside them.
+						Create a cohort with its schedule and tuition, then build or attach
+						courses, modules, and private 720p HD lessons inside it.
 					</p>
 				</div>
 				<div className="flex shrink-0 flex-wrap items-center gap-2.5">
-					<Button
-						type="button"
-						variant="outline"
-						className="whitespace-nowrap"
-						onClick={() => setView({ mode: "course-studio", courseId: null })}
-					>
-						<BookOpen className="mr-1.5 size-4" />
-						New Course
-					</Button>
 					<Button
 						type="button"
 						variant="deep"
@@ -279,7 +348,7 @@ function AdminCoursesPage() {
 						}`}
 					>
 						<BookOpen className="size-4" />
-						Courses ({courses.length})
+						Course Library ({courses.length})
 					</button>
 				</div>
 
@@ -292,27 +361,42 @@ function AdminCoursesPage() {
 								value={search}
 								onChange={(e) => setSearch(e.target.value)}
 								placeholder={
-									tab === "cohorts" ? "Search cohorts..." : "Search courses..."
+									tab === "cohorts"
+										? "Search cohorts..."
+										: "Search course library..."
 								}
 								className="h-10 rounded-lg pl-9 text-sm"
 							/>
 						</div>
 
 						{tab === "courses" && (
-							<select
-								aria-label="Filter courses by cohort"
-								value={cohortFilter}
-								onChange={(e) => setCohortFilter(e.target.value)}
-								className="h-10 rounded-lg border border-border-subtle bg-canvas px-3 text-sm text-ink"
-							>
-								<option value="all">All Cohorts</option>
-								{cohorts.map((ch) => (
-									<option key={ch.id} value={ch.id}>
-										{ch.name}
-									</option>
-								))}
-								<option value="unassigned">Unassigned Courses</option>
-							</select>
+							<>
+								<select
+									aria-label="Filter courses by cohort"
+									value={cohortFilter}
+									onChange={(e) => setCohortFilter(e.target.value)}
+									className="h-10 rounded-lg border border-border-subtle bg-canvas px-3 text-sm text-ink"
+								>
+									<option value="all">All Cohorts</option>
+									{cohorts.map((ch) => (
+										<option key={ch.id} value={ch.id}>
+											{ch.name}
+										</option>
+									))}
+									<option value="unassigned">Unassigned Courses</option>
+								</select>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									onClick={() =>
+										setView({ mode: "course-studio", courseId: null })
+									}
+								>
+									<Plus className="mr-1.5 size-3.5" />
+									New Standalone Course
+								</Button>
+							</>
 						)}
 					</div>
 
@@ -532,7 +616,7 @@ function AdminCoursesPage() {
 												<Button
 													type="button"
 													size="sm"
-													variant="outline"
+													variant="deep"
 													onClick={() =>
 														setView({
 															mode: "cohort-editor",
@@ -540,7 +624,7 @@ function AdminCoursesPage() {
 														})
 													}
 												>
-													Manage Cohort
+													Open Workspace
 												</Button>
 											</div>
 										</div>

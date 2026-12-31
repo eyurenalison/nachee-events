@@ -8,7 +8,12 @@ import {
 	Label,
 	toast,
 } from "@nachee/ui";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	useNavigate,
+	useRouterState,
+} from "@tanstack/react-router";
 import {
 	ArrowLeft,
 	ArrowRight,
@@ -20,10 +25,14 @@ import {
 	ShieldAlert,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { requestLearnerPasswordReset, signInLearner } from "@/lib/learner-auth";
+import {
+	parseSafeRedirect,
+	requestLearnerPasswordReset,
+	signInLearner,
+} from "@/lib/learner-auth";
 import { useLearnerAuthStore } from "@/stores/learner-auth-store";
 
 const loginSchema = z.object({
@@ -43,10 +52,29 @@ function LearnerLoginPage() {
 	const [authError, setAuthError] = useState<string | null>(null);
 	const { learner, setFromPrincipal } = useLearnerAuthStore();
 	const navigate = useNavigate();
+	const searchStr = useRouterState({
+		select: (state) => state.location.searchStr,
+	});
+	const safeRedirectRef = useRef<string | null>(
+		parseSafeRedirect(
+			searchStr ||
+				(typeof window !== "undefined" ? window.location.search : ""),
+		),
+	);
+	const parsedCurrent = parseSafeRedirect(searchStr);
+	if (parsedCurrent) {
+		safeRedirectRef.current = parsedCurrent;
+	}
+	const safeRedirect = safeRedirectRef.current;
+	const didRedirectRef = useRef(false);
 
 	useEffect(() => {
-		if (learner) {
-			void navigate({ to: "/dashboard", replace: true });
+		if (learner && !didRedirectRef.current) {
+			didRedirectRef.current = true;
+			void navigate({
+				to: safeRedirectRef.current ?? "/dashboard",
+				replace: true,
+			});
 		}
 	}, [learner, navigate]);
 
@@ -65,7 +93,13 @@ function LearnerLoginPage() {
 			const principal = await signInLearner(values);
 			setFromPrincipal(principal);
 			toast.success(`Welcome back, ${principal.name}!`);
-			void navigate({ to: "/dashboard", replace: true });
+			if (!didRedirectRef.current) {
+				didRedirectRef.current = true;
+				void navigate({
+					to: safeRedirectRef.current ?? "/dashboard",
+					replace: true,
+				});
+			}
 		} catch (error) {
 			const message =
 				error instanceof Error
@@ -255,9 +289,14 @@ function LearnerLoginPage() {
 								</button>
 
 								<p className="pt-2 text-center text-sm text-ink-muted">
-									New to Nachee Events?{" "}
+									New to Nachee Courses?{" "}
 									<Link
 										to="/register"
+										search={
+											safeRedirect
+												? ({ redirect: safeRedirect } as Record<string, string>)
+												: ({} as Record<string, string>)
+										}
 										className="font-semibold text-purple-brand hover:underline"
 									>
 										Create an account

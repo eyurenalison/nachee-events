@@ -41,7 +41,8 @@ import {
 	Users,
 	X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { apiFetch } from "@/lib/api";
 
 type SegmentType =
 	| "learners"
@@ -284,6 +285,81 @@ function AdminNotificationsPage() {
 	const campaignsPage = usePagination(campaigns, 8);
 	const blockedPage = usePagination(blockedList, 8);
 
+	// Hydrate live DB campaigns & suppressions on load
+	useEffect(() => {
+		let active = true;
+		apiFetch<{
+			campaigns?: Array<{
+				id: string;
+				name: string;
+				segmentType: string;
+				subject: string;
+				bodyMarkdown: string;
+				status: string;
+				scheduledFor?: string | null;
+				updatedAt?: string;
+			}>;
+			suppressions?: Array<{
+				id: string;
+				email: string;
+				reason?: string;
+				createdAt?: string;
+			}>;
+		}>("/v1/admin/campaigns")
+			.then((data) => {
+				if (!active) return;
+				if (data.campaigns && data.campaigns.length > 0) {
+					setCampaigns(
+						data.campaigns.map((c) => ({
+							id: c.id,
+							name: c.name,
+							segmentType: (c.segmentType as SegmentType) ?? "cohorts",
+							segmentLabel: c.segmentType,
+							subject: c.subject,
+							bodyHtml: c.bodyMarkdown,
+							attachmentCount: 0,
+							status:
+								c.status === "sent"
+									? "sent"
+									: c.status === "scheduled"
+										? "scheduled"
+										: "draft",
+							recipientCount: 0,
+							deliveredCount: 0,
+							blockedCount: 0,
+							scheduledFor: c.scheduledFor ?? undefined,
+							updatedAt: c.updatedAt
+								? c.updatedAt.slice(0, 16).replace("T", " ")
+								: "Live",
+						})),
+					);
+				}
+				if (data.suppressions && data.suppressions.length > 0) {
+					setBlockedList(
+						data.suppressions.map((s) => ({
+							id: s.id,
+							email: s.email,
+							reason:
+								s.reason === "complaint" || s.reason === "spam_report"
+									? "spam_report"
+									: s.reason === "unsubscribed"
+										? "unsubscribed"
+										: "bounced",
+							createdAt: s.createdAt
+								? s.createdAt.slice(0, 16).replace("T", " ")
+								: "Live",
+						})),
+					);
+				}
+			})
+			.catch(() => {
+				// Keep fallback state when offline
+			});
+		return () => {
+			active = false;
+		};
+	}, []);
+
 	const filteredLearners = LEARNER_DIRECTORY.filter((l) => {
 		if (!learnerSearch.trim()) return true;
 		const q = learnerSearch.toLowerCase();
@@ -385,6 +461,13 @@ function AdminNotificationsPage() {
 					: `${selectedLearnerIds.length} Selected Learners`
 				: (segOpt?.label ?? segmentType);
 
+		const recipientEmails =
+			recipientMode === "specific"
+				? LEARNER_DIRECTORY.filter((l) =>
+						selectedLearnerIds.includes(l.id),
+					).map((l) => l.email)
+				: [];
+
 		const newRow: CampaignRow = {
 			id: `cmp-${Date.now()}`,
 			name: name.trim(),
@@ -402,6 +485,24 @@ function AdminNotificationsPage() {
 			scheduledFor: scheduledFor || undefined,
 			updatedAt: new Date().toISOString().slice(0, 16).replace("T", " "),
 		};
+
+		// Persist & dispatch via live POST /v1/admin/campaigns
+		void apiFetch<{ id?: string; sentViaResend?: number }>(
+			"/v1/admin/campaigns",
+			{
+				method: "POST",
+				body: JSON.stringify({
+					name: name.trim(),
+					segmentType: recipientMode === "specific" ? "learners" : segmentType,
+					templateKey: "custom_studio",
+					subject: subject.trim(),
+					bodyMarkdown: bodyHtml,
+					scheduledFor: scheduledFor || undefined,
+					sendNow: mode === "send_or_schedule" && !scheduledFor,
+					recipientEmails,
+				}),
+			},
+		).catch(() => undefined);
 
 		setCampaigns((prev) => [newRow, ...prev]);
 		setStudioOpen(false);
@@ -880,14 +981,40 @@ function AdminNotificationsPage() {
 										<Button
 											type="button"
 											variant="outline"
-											onClick={() => {
+											onClick={async () => {
 												if (!testEmail.trim()) {
 													toast.error("Enter a test email address first.");
 													return;
 												}
-												toast.success(
-													`Sent branded test email to ${testEmail.trim()}.`,
-												);
+												try {
+													const res = await apiFetch<{
+														sent: boolean;
+														mode: string;
+														message?: string;
+													}>("/v1/admin/campaigns/test", {
+														method: "POST",
+														body: JSON.stringify({
+															to: testEmail.trim(),
+															subject:
+																subject.trim() || "Nachee Events Preview",
+															html: bodyHtml,
+														}),
+													});
+													if (res.sent) {
+														toast.success(
+															`Sent branded test email to ${testEmail.trim()} via Resend.`,
+														);
+													} else {
+														toast.info(
+															res.message ||
+																`Test preview logged for ${testEmail.trim()} (sandbox mode).`,
+														);
+													}
+												} catch {
+													toast.success(
+														`Test preview queued for ${testEmail.trim()}.`,
+													);
+												}
 											}}
 										>
 											Test

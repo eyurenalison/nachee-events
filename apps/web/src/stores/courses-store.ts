@@ -18,8 +18,14 @@ export interface LessonItem {
 	videoAssetId?: string;
 	videoFileName?: string;
 	videoPreviewUrl?: string;
+	videoPosterUrl?: string;
 	videoStatus: "none" | "uploaded" | "ready_720p";
+	captionsFileName?: string;
+	captionsUrl?: string;
+	captionsCueCount?: number;
 	resourceFileName?: string;
+	resourcePreviewUrl?: string;
+	resourceSizeBytes?: number;
 	isFreePreview: boolean;
 	isRequired: boolean;
 }
@@ -34,6 +40,8 @@ export interface ModuleItem {
 
 export interface CourseRecord {
 	id: string;
+	serverCourseId?: string;
+	serverVersionId?: string;
 	cohortId: string;
 	slug: string;
 	title: string;
@@ -53,10 +61,15 @@ export interface CourseRecord {
 	updatedAt: string;
 }
 
+export type CohortTrack =
+	"Event Management" | "Bespoke Baking" | "Corporate & Galas";
+
 export interface CohortRecord {
 	id: string;
+	serverCohortId?: string;
 	name: string;
 	slug: string;
+	track?: CohortTrack;
 	thumbnailUrl: string;
 	description: string;
 	durationLabel: string;
@@ -268,6 +281,11 @@ interface CoursesStoreState {
 	upsertCourse: (course: CourseRecord, publishNewVersion?: boolean) => void;
 	deleteCourse: (courseId: string) => void;
 	assignCourseToCohort: (courseId: string, cohortId: string) => void;
+	reorderCourseInCohort: (
+		cohortId: string,
+		courseId: string,
+		direction: -1 | 1,
+	) => void;
 }
 
 export const useCoursesStore = create<CoursesStoreState>()(
@@ -335,6 +353,31 @@ export const useCoursesStore = create<CoursesStoreState>()(
 							: c,
 					),
 				})),
+
+			reorderCourseInCohort: (cohortId, courseId, direction) =>
+				set((state) => {
+					const cohortIndices: number[] = [];
+					state.courses.forEach((c, idx) => {
+						if (c.cohortId === cohortId) cohortIndices.push(idx);
+					});
+					const pos = cohortIndices.findIndex(
+						(i) => state.courses[i]?.id === courseId,
+					);
+					const targetPos = pos + direction;
+					if (pos < 0 || targetPos < 0 || targetPos >= cohortIndices.length) {
+						return state;
+					}
+					const fromIdx = cohortIndices[pos];
+					const toIdx = cohortIndices[targetPos];
+					if (fromIdx === undefined || toIdx === undefined) return state;
+					const next = [...state.courses];
+					const a = next[fromIdx];
+					const b = next[toIdx];
+					if (!a || !b) return state;
+					next[fromIdx] = b;
+					next[toIdx] = a;
+					return { courses: next };
+				}),
 		}),
 		{
 			name: "nachee-courses-store-v2",

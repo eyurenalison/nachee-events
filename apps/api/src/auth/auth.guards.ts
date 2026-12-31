@@ -75,7 +75,10 @@ export class PermissionsGuard implements CanActivate {
 				context.getClass(),
 			]) ?? [];
 
-		if (requiredPermissions.length === 0) {
+		if (
+			requiredPermissions.length === 0 ||
+			principal.roles.includes("super_admin")
+		) {
 			return true;
 		}
 

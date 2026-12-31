@@ -3,19 +3,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
 	ArrowUpRight,
+	BookOpen,
 	Calendar,
-	Clock,
+	CheckCircle2,
 	Layers,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
+import { useCoursesCatalog } from "@/lib/courses-catalog";
+import { useEnrollmentStore } from "@/stores/enrollment-store";
 import { useLearnerAuthStore } from "@/stores/learner-auth-store";
-import {
-	CATALOG_COHORTS,
-	CATALOG_COURSES,
-	countLessons,
-	pluralize,
-} from "../data/catalog";
+import { countLessons, pluralize } from "../data/catalog";
 
 const ROTATING_TOPICS = [
 	"Wedding Production",
@@ -35,9 +33,18 @@ type TrackTab = (typeof TRACK_TABS)[number];
 
 function CoursesHomePage() {
 	const { learner } = useLearnerAuthStore();
+	const { cohorts, courses } = useCoursesCatalog();
+	const isEnrolledInCohort = useEnrollmentStore((s) => s.isEnrolledInCohort);
+	const hydrateEnrollments = useEnrollmentStore((s) => s.hydrateEnrollments);
 	const [topicIndex, setTopicIndex] = useState(0);
 	const [activeTab, setActiveTab] = useState<TrackTab>("All cohorts");
 	const prefersReduced = useReducedMotion();
+
+	useEffect(() => {
+		if (learner?.id) {
+			void hydrateEnrollments(learner.id);
+		}
+	}, [learner?.id, hydrateEnrollments]);
 
 	useEffect(() => {
 		if (prefersReduced) return;
@@ -48,15 +55,15 @@ function CoursesHomePage() {
 	}, [prefersReduced]);
 
 	const filteredCohorts = useMemo(() => {
-		if (activeTab === "All cohorts") return CATALOG_COHORTS;
-		return CATALOG_COHORTS.filter((c) => c.track === activeTab);
-	}, [activeTab]);
+		if (activeTab === "All cohorts") return cohorts;
+		return cohorts.filter((c) => c.track === activeTab);
+	}, [activeTab, cohorts]);
 
 	const currentTopic = ROTATING_TOPICS[topicIndex] ?? ROTATING_TOPICS[0];
 
 	return (
 		<div>
-			{/* 1. Compact Catalog-First Dark Plum-Obsidian Hero + Live Cohorts Grid */}
+			{/* 1. Cohort-First Dark Plum-Obsidian Hero + Featured Cohorts */}
 			<section className="relative overflow-hidden bg-[#160b24] pb-20 pt-10 text-white lg:pt-14">
 				<div
 					aria-hidden="true"
@@ -89,13 +96,17 @@ function CoursesHomePage() {
 								from Nachee Events studio.
 							</span>
 						</h1>
+						<p className="mt-4 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
+							Join structured cohorts with full courses, step-by-step modules,
+							private 720p HD lessons, and verified completion certificates.
+						</p>
 					</div>
 
-					{/* Featured Cohorts Header + Track Tabs */}
-					<div className="mt-12 flex flex-col justify-between gap-4 border-b border-white/15 pb-3 sm:flex-row sm:items-end">
+					{/* Featured Cohorts Header + Single-Row Track Tabs */}
+					<div className="mt-10 flex flex-col justify-between gap-4 border-b border-white/15 pb-3 sm:flex-row sm:items-end">
 						<div className="space-y-3">
 							<h2 className="font-heading text-xl font-semibold text-white">
-								Featured cohorts
+								Open cohorts
 							</h2>
 							<div
 								role="tablist"
@@ -139,24 +150,30 @@ function CoursesHomePage() {
 							to="/courses"
 							className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-white/80 hover:text-pink-brand"
 						>
-							<span>See all cohorts</span>
+							<span>Browse all cohorts</span>
 							<ArrowUpRight className="size-4" />
 						</Link>
 					</div>
 
-					{/* Clickable Cohort Cards — Each Links to /cohorts/$slug */}
+					{/* Cohort-First Cards Showing True Hierarchy (Courses · Modules · Lessons) */}
 					<StaggerGroup
 						key={activeTab}
-						className="mt-6 grid gap-5 md:grid-cols-3"
+						className="mt-6 grid gap-6 md:grid-cols-3"
 					>
-						{filteredCohorts.map((cohort, idx) => {
-							const coursesInCohort = CATALOG_COURSES.filter(
+						{filteredCohorts.map((cohort) => {
+							const coursesInCohort = courses.filter(
 								(c) => c.cohortSlug === cohort.slug,
+							);
+							const modulesCount = coursesInCohort.reduce(
+								(s, c) => s + c.modules.length,
+								0,
 							);
 							const lessonsCount = coursesInCohort.reduce(
 								(s, c) => s + countLessons(c.modules),
 								0,
 							);
+							const enrolled = isEnrolledInCohort(learner?.id, cohort.slug);
+
 							return (
 								<StaggerItem key={cohort.slug} className="flex">
 									<Link
@@ -172,17 +189,25 @@ function CoursesHomePage() {
 													loading="lazy"
 													className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
 												/>
-												<span className="absolute left-3 top-3 rounded-full bg-[#160b24]/90 px-3 py-1 font-mono text-[11px] font-semibold text-white">
-													{cohort.durationLabel}
-												</span>
+												<div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+													<span className="rounded-full bg-[#160b24]/90 px-3 py-1 font-mono text-[11px] font-semibold text-white">
+														{cohort.durationLabel}
+													</span>
+													{enrolled && (
+														<span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 font-mono text-[11px] font-semibold text-white">
+															<CheckCircle2 className="size-3" />
+															Enrolled
+														</span>
+													)}
+												</div>
 											</div>
 											<div className="p-6">
-												<div className="flex flex-wrap items-center gap-2">
+												<div className="flex flex-wrap items-center justify-between gap-2">
 													<span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3eff8] px-2.5 py-0.5 text-xs font-semibold text-purple-deep">
 														<span className="size-1.5 rounded-full bg-pink-vivid" />
 														{cohort.track}
 													</span>
-													<span className="font-mono text-xs font-semibold text-purple-brand">
+													<span className="font-mono text-sm font-bold text-purple-deep">
 														{cohort.feeFormatted}
 													</span>
 												</div>
@@ -193,20 +218,32 @@ function CoursesHomePage() {
 												<p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
 													{cohort.description}
 												</p>
+
+												{/* Explicit 4-Level Hierarchy Summary */}
+												<div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-medium text-ink-secondary">
+													<span className="inline-flex items-center gap-1">
+														<BookOpen className="size-3.5 text-purple-brand" />
+														{pluralize(coursesInCohort.length, "course")}
+													</span>
+													<span className="inline-flex items-center gap-1">
+														<Layers className="size-3.5 text-purple-brand" />
+														{pluralize(modulesCount, "module")} ·{" "}
+														{pluralize(lessonsCount, "lesson")}
+													</span>
+												</div>
 											</div>
 										</div>
 
 										<div className="flex items-center justify-between border-t border-border-subtle px-6 py-4">
 											<span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
 												<Calendar className="size-3.5 text-purple-brand" />
-												Starts {cohort.startDate} ·{" "}
-												{pluralize(lessonsCount, "lesson")}
+												Starts {cohort.startDate}
 											</span>
-											<span
-												aria-hidden="true"
-												className="font-heading text-2xl font-light leading-none text-border-subtle transition-colors group-hover:text-pink-brand"
-											>
-												0{idx + 1}
+											<span className="inline-flex items-center gap-1 text-xs font-semibold text-purple-deep group-hover:text-purple-brand">
+												<span>
+													{enrolled ? "Continue Learning" : "Explore Cohort"}
+												</span>
+												<ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
 											</span>
 										</div>
 									</Link>
@@ -217,33 +254,30 @@ function CoursesHomePage() {
 				</div>
 			</section>
 
-			{/* 2. Light Alabaster Band — Studio Spotlight + Courses Inside Cohorts */}
-			<section
-				id="starting-soon"
-				className="bg-[#f5f3f8] px-4 py-20 sm:px-6 lg:px-8"
-			>
+			{/* 2. Studio Standard Banner + How Cohorts Work */}
+			<section className="bg-[#f5f3f8] px-4 py-16 sm:px-6 lg:px-8">
 				<div className="mx-auto max-w-7xl">
-					<Reveal className="mb-16 grid overflow-hidden rounded-2xl bg-[#160b24] text-white lg:grid-cols-12 lg:items-center">
+					<Reveal className="grid overflow-hidden rounded-2xl bg-[#160b24] text-white lg:grid-cols-12 lg:items-center">
 						<div className="space-y-4 p-8 sm:p-10 lg:col-span-7">
 							<span className="inline-flex items-center rounded-full bg-pink-brand px-3 py-1 text-xs font-bold text-[#160b24]">
-								Cohort Standard
+								How Nachee Cohorts Work
 							</span>
 							<h2 className="font-heading text-2xl font-semibold sm:text-3xl">
-								Private HD lessons, pinned curricula &amp; verified PDF
-								certificates.
+								One cohort enrollment unlocks every course, module &amp; HD
+								lesson inside.
 							</h2>
 							<p className="max-w-xl text-sm leading-relaxed text-white/75">
-								Register and enroll in any cohort to unlock structured modules,
-								WebVTT captions, automatic resume, and verified completion
-								credentials.
+								Watch free preview lessons before you decide. When you enroll,
+								your curriculum is pinned to your cohort version with automatic
+								resume and a verified completion certificate.
 							</p>
 							<div className="pt-2">
 								<Link
-									to={learner ? "/dashboard" : "/register"}
+									to={learner ? "/dashboard" : "/courses"}
 									className="inline-flex min-h-11 items-center gap-2 rounded-full bg-canvas px-5 py-2.5 text-sm font-semibold text-[#160b24] transition-colors hover:bg-pink-brand"
 								>
 									<span>
-										{learner ? "Go to My Learning" : "Create learner account"}
+										{learner ? "Go to My Learning" : "Browse Open Cohorts"}
 									</span>
 									<ArrowRight className="size-4" />
 								</Link>
@@ -258,78 +292,6 @@ function CoursesHomePage() {
 							/>
 						</div>
 					</Reveal>
-
-					{/* Courses Inside Cohorts — Each Links to /courses/$slug */}
-					<Reveal className="flex items-end justify-between gap-4">
-						<div>
-							<h2 className="font-heading text-2xl font-semibold text-ink sm:text-3xl">
-								Explore course curricula
-							</h2>
-							<p className="mt-1 text-sm text-ink-muted">
-								Inspect modules, lessons, and learning outcomes before enrolling
-								in a cohort.
-							</p>
-						</div>
-						<Link
-							to="/courses"
-							className="hidden min-h-11 items-center gap-1 text-sm font-semibold text-purple-brand hover:underline sm:inline-flex"
-						>
-							<span>Browse cohorts</span>
-							<ArrowUpRight className="size-4" />
-						</Link>
-					</Reveal>
-
-					<StaggerGroup className="mt-8 grid gap-6 lg:grid-cols-3">
-						{CATALOG_COURSES.map((course) => (
-							<StaggerItem key={course.slug} className="flex">
-								<Link
-									to="/courses/$slug"
-									params={{ slug: course.slug }}
-									className="group flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-canvas p-6 transition-all duration-200 hover:-translate-y-1 hover:border-purple-brand/40 hover:shadow-lg"
-								>
-									<div className="grid grid-cols-12 gap-4">
-										<div className="col-span-7 space-y-2">
-											<span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3eff8] px-2.5 py-0.5 text-xs font-semibold text-purple-deep">
-												<span className="size-1.5 rounded-full bg-pink-vivid" />
-												{course.level}
-											</span>
-											<h3 className="font-heading text-lg font-semibold leading-snug text-ink group-hover:text-purple-brand">
-												{course.title}
-											</h3>
-											<p className="inline-flex items-center gap-1 text-xs text-ink-muted">
-												<Layers className="size-3.5 text-purple-brand" />
-												{pluralize(course.modules.length, "module")} ·{" "}
-												{pluralize(countLessons(course.modules), "lesson")}
-											</p>
-										</div>
-
-										<div className="col-span-5">
-											<div className="aspect-square overflow-hidden rounded-xl bg-subtle">
-												<img
-													src={course.image}
-													alt={course.title}
-													loading="lazy"
-													className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-												/>
-											</div>
-										</div>
-									</div>
-
-									<div className="mt-5 flex items-center justify-between border-t border-border-subtle pt-4">
-										<div>
-											<p className="font-heading text-sm font-semibold text-ink">
-												{course.instructorName}
-											</p>
-											<p className="mt-0.5 line-clamp-1 text-xs text-ink-muted">
-												{course.subtitle}
-											</p>
-										</div>
-										<Clock className="size-4 shrink-0 text-ink-muted" />
-									</div>
-								</Link>
-							</StaggerItem>
-						))}
-					</StaggerGroup>
 				</div>
 			</section>
 		</div>

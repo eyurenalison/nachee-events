@@ -15,8 +15,11 @@ function AdminLayout() {
 		select: (state) => state.location.pathname,
 	});
 	const navigate = useNavigate();
-	const isLoginRoute =
-		pathname === "/admin/login" || pathname === "/admin/login/";
+	const isPublicAdminRoute =
+		pathname === "/admin/login" ||
+		pathname === "/admin/login/" ||
+		pathname === "/admin/accept-invite" ||
+		pathname === "/admin/accept-invite/";
 
 	const {
 		data: principal,
@@ -27,16 +30,16 @@ function AdminLayout() {
 		queryFn: fetchAdminSession,
 		retry: false,
 		staleTime: 60_000,
-		enabled: !isLoginRoute,
+		enabled: !isPublicAdminRoute,
 	});
 
 	useEffect(() => {
-		if (!isLoginRoute && isFetched && !principal) {
+		if (!isPublicAdminRoute && isFetched && !principal) {
 			navigate({ to: "/admin/login", replace: true });
 		}
-	}, [isLoginRoute, isFetched, principal, navigate]);
+	}, [isPublicAdminRoute, isFetched, principal, navigate]);
 
-	if (isLoginRoute) {
+	if (isPublicAdminRoute) {
 		return <Outlet />;
 	}
 
