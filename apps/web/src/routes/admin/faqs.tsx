@@ -20,7 +20,7 @@ import {
 	Save,
 	Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
 interface FaqItem {
@@ -95,6 +95,57 @@ function AdminFaqsLegalPage() {
 
 	const pagination = usePagination(faqs, 6);
 
+	useEffect(() => {
+		let active = true;
+		Promise.all([
+			apiFetch<{
+				faqs?: Array<{
+					id: string;
+					category?: string | null;
+					question: string;
+					answer: string;
+					isPublished?: boolean;
+				}>;
+			}>("/v1/admin/cms/faqs").catch(() => null),
+			apiFetch<{
+				documents?: Array<{
+					slug: string;
+					title: string;
+					version?: string | null;
+					bodyMarkdown?: string | null;
+					isPublished?: boolean;
+				}>;
+			}>("/v1/admin/cms/legal").catch(() => null),
+		]).then(([faqRes, legalRes]) => {
+			if (!active) return;
+			if (faqRes?.faqs && faqRes.faqs.length > 0) {
+				setFaqs(
+					faqRes.faqs.map((f) => ({
+						id: f.id,
+						category: f.category || "General",
+						question: f.question,
+						answer: f.answer,
+						isPublished: f.isPublished ?? true,
+					})),
+				);
+			}
+			if (legalRes?.documents && legalRes.documents.length > 0) {
+				setLegalDocs(
+					legalRes.documents.map((d) => ({
+						slug: d.slug,
+						title: d.title,
+						version: d.version || "v1.0",
+						status: d.isPublished ? "published" : "draft",
+						bodyMarkdown: d.bodyMarkdown || "",
+					})),
+				);
+			}
+		});
+		return () => {
+			active = false;
+		};
+	}, []);
+
 	const activeLegal =
 		legalDocs.find((d) => d.slug === selectedLegalSlug) ?? legalDocs[0];
 
@@ -109,7 +160,7 @@ function AdminFaqsLegalPage() {
 			isPublished: true,
 		};
 		try {
-			await apiFetch("/v1/admin/faqs", {
+			await apiFetch("/v1/admin/cms/faqs", {
 				method: "POST",
 				body: JSON.stringify(item),
 			});
@@ -138,7 +189,7 @@ function AdminFaqsLegalPage() {
 			),
 		);
 		try {
-			await apiFetch(`/v1/admin/legal/${activeLegal.slug}`, {
+			await apiFetch(`/v1/admin/cms/legal/${activeLegal.slug}`, {
 				method: "PUT",
 				body: JSON.stringify({
 					title: activeLegal.title,

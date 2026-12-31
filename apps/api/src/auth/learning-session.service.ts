@@ -178,6 +178,26 @@ export class LearningSessionService {
 		});
 	}
 
+	async adminResetUserSession(
+		userId: string,
+	): Promise<{ previousDeviceLabel: string | null }> {
+		return this.withUserLock(userId, () => {
+			const existing = this.sessions.get(userId);
+			if (!existing) {
+				return { previousDeviceLabel: null };
+			}
+			this.sessions.delete(userId);
+			this.auditTrail.push({
+				userId,
+				action: "learning.session.revoked",
+				previousAuthSessionId: existing.authSessionId,
+				sessionGeneration: existing.sessionGeneration,
+				timestamp: new Date().toISOString(),
+			});
+			return { previousDeviceLabel: existing.deviceLabel };
+		});
+	}
+
 	getActiveSession(userId: string): ActiveLearningSessionRecord | null {
 		const record = this.sessions.get(userId);
 		if (!record) return null;

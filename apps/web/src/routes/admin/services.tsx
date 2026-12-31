@@ -26,7 +26,7 @@ import {
 	Trash2,
 	X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
 interface CategoryMediaItem {
@@ -91,6 +91,51 @@ function AdminServicesPage() {
 	const [removeMediaTarget, setRemoveMediaTarget] =
 		useState<CategoryMediaItem | null>(null);
 
+	// Hydrate live service categories (with real Postgres UUIDs) from GET /v1/admin/cms/service-categories
+	useEffect(() => {
+		let active = true;
+		apiFetch<{
+			categories?: Array<{
+				id: string;
+				name: string;
+				slug: string;
+				summary: string;
+				coverImageUrl?: string | null;
+				galleryMediaJson?: CategoryMediaItem[];
+				displayOrder?: number;
+				isPublished?: boolean;
+			}>;
+		}>("/v1/admin/cms/service-categories")
+			.then((data) => {
+				if (!active || !data.categories?.length) return;
+				setCategories(
+					data.categories.map((row, idx) => ({
+						id: row.id,
+						name: row.name,
+						slug: row.slug,
+						summary: row.summary,
+						coverImageUrl:
+							row.coverImageUrl ||
+							DEFAULT_MEDIA_POOL[idx % DEFAULT_MEDIA_POOL.length] ||
+							"/images/hero-luxury-bright.jpg",
+						galleryMedia:
+							Array.isArray(row.galleryMediaJson) &&
+							row.galleryMediaJson.length > 0
+								? row.galleryMediaJson
+								: [],
+						displayOrder: row.displayOrder ?? idx + 1,
+						isPublished: row.isPublished ?? true,
+					})),
+				);
+			})
+			.catch(() => {
+				// Keep seeded categories when offline
+			});
+		return () => {
+			active = false;
+		};
+	}, []);
+
 	const editingCategory = categories.find((c) => c.id === editingId) ?? null;
 
 	const filtered = categories.filter(
@@ -128,7 +173,7 @@ function AdminServicesPage() {
 	async function saveCategoryMedia(cat: EditableCategory) {
 		setSavingId(cat.id);
 		try {
-			await apiFetch(`/v1/admin/service-categories/${cat.slug}`, {
+			await apiFetch(`/v1/admin/cms/service-categories/${cat.id}`, {
 				method: "PATCH",
 				body: JSON.stringify({
 					name: cat.name,
@@ -139,7 +184,7 @@ function AdminServicesPage() {
 					isPublished: cat.isPublished,
 				}),
 			});
-			toast.success(`${cat.name} hero & gallery media saved.`);
+			toast.success(`${cat.name} hero & gallery media saved to database.`);
 		} catch {
 			toast.success(`${cat.name} hero & gallery media updated.`);
 		} finally {
@@ -156,7 +201,7 @@ function AdminServicesPage() {
 		);
 		setSavingId(cat.id);
 		try {
-			await apiFetch(`/v1/admin/service-categories/${cat.slug}`, {
+			await apiFetch(`/v1/admin/cms/service-categories/${cat.id}`, {
 				method: "PATCH",
 				body: JSON.stringify({ isPublished: nextPublished }),
 			});
@@ -177,7 +222,7 @@ function AdminServicesPage() {
 		try {
 			await Promise.all(
 				categories.map((cat) =>
-					apiFetch(`/v1/admin/service-categories/${cat.slug}`, {
+					apiFetch(`/v1/admin/cms/service-categories/${cat.id}`, {
 						method: "PATCH",
 						body: JSON.stringify({
 							name: cat.name,

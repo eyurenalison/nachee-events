@@ -32,7 +32,7 @@ import {
 	Trash2,
 	Type,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { useHeroMediaStore } from "@/stores/hero-media-store";
 
@@ -496,6 +496,53 @@ function AdminPagesEditor() {
 		number | null
 	>(null);
 
+	// Hydrate real Postgres CMS page UUIDs & SEO metadata from GET /v1/admin/cms/pages
+	useEffect(() => {
+		let active = true;
+		apiFetch<{
+			pages?: Array<{
+				id: string;
+				slug: string;
+				title: string;
+				seoTitle?: string | null;
+				seoDescription?: string | null;
+				status?: string;
+			}>;
+		}>("/v1/admin/cms/pages")
+			.then((data) => {
+				if (!active || !data.pages?.length) return;
+				const bySlug = new Map(
+					data.pages.map((row) => [row.slug.toLowerCase(), row]),
+				);
+				setPages((prev) => {
+					const next = prev.map((localPage) => {
+						const slugKey = localPage.slug.toLowerCase();
+						const match = bySlug.get(slugKey);
+						if (!match) return localPage;
+						return {
+							...localPage,
+							id: match.id,
+							seoTitle: match.seoTitle || localPage.seoTitle,
+							seoDescription: match.seoDescription || localPage.seoDescription,
+						};
+					});
+					const firstId = next[0]?.id;
+					if (firstId) {
+						setSelectedPageId((cur) =>
+							next.some((p) => p.id === cur) ? cur : firstId,
+						);
+					}
+					return next;
+				});
+			})
+			.catch(() => {
+				// Keep local preview pages if API is offline
+			});
+		return () => {
+			active = false;
+		};
+	}, []);
+
 	const activePage = pages.find((p) => p.id === selectedPageId) ?? pages[0];
 	const activeSection =
 		activePage?.sections.find((s) => s.id === selectedSectionId) ??
@@ -603,8 +650,8 @@ function AdminPagesEditor() {
 			minute: "2-digit",
 		});
 		try {
-			await apiFetch(`/v1/admin/pages/${activePage.id}`, {
-				method: "PATCH",
+			await apiFetch(`/v1/admin/cms/pages/${activePage.id}`, {
+				method: "PUT",
 				body: JSON.stringify({
 					title: activePage.name,
 					seoTitle: activePage.seoTitle,
@@ -650,7 +697,7 @@ function AdminPagesEditor() {
 			minute: "2-digit",
 		});
 		try {
-			await apiFetch(`/v1/admin/pages/${activePage.id}/publish`, {
+			await apiFetch(`/v1/admin/cms/pages/${activePage.id}/publish`, {
 				method: "POST",
 			});
 		} catch {

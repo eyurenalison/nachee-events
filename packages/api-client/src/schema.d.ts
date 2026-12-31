@@ -160,6 +160,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff-invites/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verify a one-time staff invitation token before password setup */
+        get: operations["verifyStaffInviteToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff-invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate an invited staff account by setting their password and assigning their RBAC role */
+        post: operations["acceptStaffInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/roles": {
         parameters: {
             query?: never;
@@ -200,6 +234,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/users/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite a new staff member with a 48-hour one-time password setup link
+         * @description Creates a cryptographically secure 48-hour invitation token, sends a branded Resend email (when configured), and logs an append-only audit entry.
+         */
+        post: operations["adminInviteStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users/{userId}/roles": {
         parameters: {
             query?: never;
@@ -214,6 +268,26 @@ export interface paths {
          * @description Assigns a validated RBAC role code to a target user and records an append-only audit entry. Requires admin MFA and `admin.users.write`.
          */
         post: operations["adminAssignUserRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/learning-session/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Support-assisted reset of a learner's single-device session (audited)
+         * @description Revokes all active Better Auth DB sessions and clears the learner's single-device learning lock so they can sign in on a new device (e.g. after losing a phone/laptop). Accepts user ID or email. Requires admin MFA and `learning.session.transfer`.
+         */
+        post: operations["adminResetLearnerSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1562,6 +1636,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/campaigns/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a single test preview email via Resend */
+        post: operations["adminSendTestCampaignEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/system/overview": {
         parameters: {
             query?: never;
@@ -1812,6 +1903,42 @@ export interface operations {
             };
         };
     };
+    verifyStaffInviteToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    acceptStaffInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     adminListRoles: {
         parameters: {
             query?: never;
@@ -1855,6 +1982,23 @@ export interface operations {
             };
         };
     };
+    adminInviteStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     adminAssignUserRole: {
         parameters: {
             query?: never;
@@ -1875,6 +2019,34 @@ export interface operations {
         responses: {
             /** @description Role assignment recorded */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminResetLearnerSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User ID or email */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Learner sessions revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Learner account not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3463,6 +3635,23 @@ export interface operations {
         };
     };
     adminCreateCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminSendTestCampaignEmail: {
         parameters: {
             query?: never;
             header?: never;

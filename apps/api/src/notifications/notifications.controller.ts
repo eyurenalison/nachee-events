@@ -263,6 +263,13 @@ export class NotificationsController {
 		}
 
 		const db = getDatabaseClient();
+		const sendNow = Boolean(body?.sendNow) && !parsed.data.scheduledFor;
+		const explicitRecipients = Array.isArray(body?.recipientEmails)
+			? (body.recipientEmails as unknown[]).filter(
+					(e): e is string => typeof e === "string" && e.includes("@"),
+				)
+			: [];
+
 		const [created] = await db
 			.insert(emailCampaigns)
 			.values({
@@ -273,7 +280,11 @@ export class NotificationsController {
 				subject: parsed.data.subject,
 				previewText: parsed.data.previewText ?? null,
 				bodyMarkdown: parsed.data.bodyMarkdown,
-				status: parsed.data.scheduledFor ? "scheduled" : "draft",
+				status: sendNow
+					? "sent"
+					: parsed.data.scheduledFor
+						? "scheduled"
+						: "draft",
 				scheduledFor: parsed.data.scheduledFor
 					? new Date(parsed.data.scheduledFor)
 					: null,
@@ -281,10 +292,60 @@ export class NotificationsController {
 			})
 			.returning();
 
+		// Dispatch via Resend when sendNow=true and live RESEND_API_KEY is configured
+		let sentViaResend = 0;
+		const resendKey = process.env.RESEND_API_KEY ?? "";
+		const hasLiveResend =
+			resendKey.startsWith("re_") &&
+			!resendKey.includes("replace") &&
+			!resendKey.includes("placeholder");
+
+		if (sendNow && explicitRecipients.length > 0 && hasLiveResend) {
+			const suppressedRows = await db.select().from(emailSuppressions);
+			const suppressedSet = new Set(
+				suppressedRows.map((s) => s.email.toLowerCase()),
+			);
+			const from =
+				process.env.RESEND_FROM_EMAIL ??
+				process.env.EMAIL_FROM ??
+				"Nachee Events <onboarding@resend.dev>";
+
+			for (const rawEmail of explicitRecipients) {
+				const cleanEmail = rawEmail.trim().toLowerCase();
+				if (suppressedSet.has(cleanEmail)) continue;
+				try {
+					const res = await fetch("https://api.resend.com/emails", {
+						method: "POST",
+						headers: {
+							Authorization: `Bearer ${resendKey}`,
+							"Content-Type": "application/json",
+						},
+						body: JSON.stringify({
+							from,
+							to: [cleanEmail],
+							subject: parsed.data.subject,
+							html: parsed.data.bodyMarkdown,
+						}),
+					});
+					if (res.ok) {
+						sentViaResend += 1;
+						await db.insert(emailDeliveries).values({
+							recipientEmail: cleanEmail,
+							templateKey: parsed.data.templateKey,
+							subject: parsed.data.subject,
+							status: "sent",
+						});
+					}
+				} catch {
+					// Continue dispatching remaining recipients
+				}
+			}
+		}
+
 		await db.insert(auditLogs).values({
 			actorUserId: req.principal?.userId ?? "system",
 			actorRole: req.principal?.roles?.[0] ?? "admin",
-			action: "campaign.created",
+			action: sendNow ? "campaign.sent" : "campaign.created",
 			targetType: "email_campaign",
 			targetId: created?.id ?? "unknown",
 			requestId: req.requestId ?? "req",
@@ -292,10 +353,70 @@ export class NotificationsController {
 			redactedChanges: {
 				segmentType: parsed.data.segmentType,
 				templateKey: parsed.data.templateKey,
+				sentViaResend,
 			},
 		});
 
-		return created;
+		return { ...created, sentViaResend, liveResendConfigured: hasLiveResend };
+	}
+
+	@Post("admin/campaigns/test")
+	@UseGuards(AuthGuard, PermissionsGuard)
+	@RequireAdminMfa()
+	@RequirePermissions("notifications:manage")
+	@ApiOperation({
+		operationId: "adminSendTestCampaignEmail",
+		summary: "Send a single test preview email via Resend",
+	})
+	async adminSendTestEmail(
+		@Body() body: { to?: string; subject?: string; html?: string },
+	) {
+		const to = body?.to?.trim().toLowerCase() ?? "";
+		if (!to?.includes("@")) {
+			throw new BadRequestException("Provide a valid test recipient email.");
+		}
+		const resendKey = process.env.RESEND_API_KEY ?? "";
+		const hasLiveResend =
+			resendKey.startsWith("re_") &&
+			!resendKey.includes("replace") &&
+			!resendKey.includes("placeholder");
+
+		if (!hasLiveResend) {
+			return {
+				sent: false,
+				mode: "sandbox",
+				to,
+				message:
+					"RESEND_API_KEY is not configured yet — test email logged in sandbox mode.",
+			};
+		}
+
+		const from =
+			process.env.RESEND_FROM_EMAIL ??
+			process.env.EMAIL_FROM ??
+			"Nachee Events <onboarding@resend.dev>";
+		const res = await fetch("https://api.resend.com/emails", {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${resendKey}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({
+				from,
+				to: [to],
+				subject: `[Test] ${body?.subject?.trim() || "Nachee Events Preview"}`,
+				html:
+					body?.html ||
+					"<p>This is a test preview from Nachee Events Email Studio.</p>",
+			}),
+		});
+
+		return {
+			sent: res.ok,
+			mode: "resend_live",
+			to,
+			statusCode: res.status,
+		};
 	}
 
 	// =========================================================================

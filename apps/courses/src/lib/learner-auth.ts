@@ -175,10 +175,41 @@ export interface SignUpLearnerResult {
 	email: string;
 }
 
+/**
+ * Safely extracts an internal `?redirect=` path from a URL query string,
+ * handling both plain strings (`?redirect=/cohorts/foo`) and TanStack Router's
+ * JSON-encoded search strings (`?redirect=%22%2Fcohorts%2Ffoo%22`).
+ */
+export function parseSafeRedirect(searchStr: string): string | null {
+	const raw = new URLSearchParams(searchStr).get("redirect");
+	if (!raw) return null;
+	let candidate = raw.trim();
+	if (candidate.startsWith('"') && candidate.endsWith('"')) {
+		try {
+			const parsed = JSON.parse(candidate);
+			if (typeof parsed === "string") candidate = parsed.trim();
+		} catch {
+			candidate = candidate.slice(1, -1).trim();
+		}
+	}
+	return candidate.startsWith("/") && !candidate.startsWith("//")
+		? candidate
+		: null;
+}
+
+function safeCallbackUrl(callbackPath?: string): string {
+	const clean =
+		callbackPath?.startsWith("/") && !callbackPath.startsWith("//")
+			? callbackPath
+			: "/dashboard";
+	return `${window.location.origin}${clean}`;
+}
+
 export async function signUpLearner(input: {
 	name: string;
 	email: string;
 	password: string;
+	callbackPath?: string;
 }): Promise<SignUpLearnerResult> {
 	const cleanEmail = input.email.trim().toLowerCase();
 	const res = await fetch(`${COURSES_API_ORIGIN}/v1/auth/sign-up/email`, {
@@ -192,7 +223,7 @@ export async function signUpLearner(input: {
 			name: input.name.trim(),
 			email: cleanEmail,
 			password: input.password,
-			callbackURL: `${window.location.origin}/dashboard`,
+			callbackURL: safeCallbackUrl(input.callbackPath),
 		}),
 	});
 
@@ -224,14 +255,17 @@ export async function signUpLearner(input: {
 	};
 }
 
-export async function resendVerificationEmail(email: string): Promise<void> {
+export async function resendVerificationEmail(
+	email: string,
+	callbackPath?: string,
+): Promise<void> {
 	await fetch(`${COURSES_API_ORIGIN}/v1/auth/send-verification-email`, {
 		method: "POST",
 		credentials: "include",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({
 			email: email.trim().toLowerCase(),
-			callbackURL: `${window.location.origin}/dashboard`,
+			callbackURL: safeCallbackUrl(callbackPath),
 		}),
 	});
 }

@@ -49,7 +49,10 @@ import {
 	RequirePermissions,
 } from "../auth/auth.guards.js";
 import type { AuthenticatedRequest } from "../auth/auth.types.js";
-import { getOrLoadPublicCache } from "../common/public-read-cache.js";
+import {
+	getOrLoadPublicCache,
+	invalidatePublicCache,
+} from "../common/public-read-cache.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import { PaymentStateMachineService } from "../payments/payment-state-machine.service.js";
 
@@ -463,14 +466,19 @@ export class LearningController {
 			})
 			.returning();
 
+		let initialVersion = null;
 		if (created) {
-			await db.insert(courseVersions).values({
-				courseId: created.id,
-				versionNumber: 1,
-				modulesJson: [],
-				isPublished: true,
-				createdByUserId: req.principal?.userId ?? null,
-			});
+			const [ver] = await db
+				.insert(courseVersions)
+				.values({
+					courseId: created.id,
+					versionNumber: 1,
+					modulesJson: [],
+					isPublished: true,
+					createdByUserId: req.principal?.userId ?? null,
+				})
+				.returning();
+			initialVersion = ver ?? null;
 			await db.insert(auditLogs).values({
 				actorUserId: req.principal?.userId ?? null,
 				actorRole: req.principal?.roles?.[0] ?? "admin",
@@ -480,8 +488,9 @@ export class LearningController {
 				requestId: req.requestId ?? "unknown",
 				result: "success",
 			});
+			invalidatePublicCache("courses:public:");
 		}
-		return { course: created };
+		return { course: created, version: initialVersion };
 	}
 
 	@Post("admin/courses/:id/versions")
@@ -521,9 +530,14 @@ export class LearningController {
 
 		await db
 			.update(courses)
-			.set({ activeVersionNumber: nextVer, updatedAt: new Date() })
+			.set({
+				activeVersionNumber: nextVer,
+				status: "published",
+				updatedAt: new Date(),
+			})
 			.where(eq(courses.id, id));
 
+		invalidatePublicCache("courses:public:");
 		return { version };
 	}
 
@@ -542,6 +556,7 @@ export class LearningController {
 	) {
 		const db = this.getDb();
 		const [created] = await db.insert(cohorts).values(body).returning();
+		invalidatePublicCache("courses:public:");
 		return { cohort: created };
 	}
 

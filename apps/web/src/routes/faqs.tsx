@@ -11,6 +11,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { usePublicFaqs } from "@/lib/public-content";
 
 const SAMPLE_FAQS = [
 	{
@@ -32,16 +33,30 @@ const SAMPLE_FAQS = [
 
 function FaqsPage() {
 	const [search, setSearch] = useState("");
+	const { data: liveData } = usePublicFaqs();
+
+	const allFaqs = useMemo(() => {
+		const live = liveData?.faqs ?? [];
+		if (live.length > 0) {
+			return live.map((f) => ({
+				category: f.category || "General",
+				q: f.question,
+				a: f.answer,
+			}));
+		}
+		return SAMPLE_FAQS;
+	}, [liveData?.faqs]);
+
 	const filtered = useMemo(() => {
 		const q = search.trim().toLowerCase();
-		if (!q) return SAMPLE_FAQS;
-		return SAMPLE_FAQS.filter(
+		if (!q) return allFaqs;
+		return allFaqs.filter(
 			(item) =>
 				item.q.toLowerCase().includes(q) ||
 				item.a.toLowerCase().includes(q) ||
 				item.category.toLowerCase().includes(q),
 		);
-	}, [search]);
+	}, [search, allFaqs]);
 
 	return (
 		<div className="bg-canvas text-ink">

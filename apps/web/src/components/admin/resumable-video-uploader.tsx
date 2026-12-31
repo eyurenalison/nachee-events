@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { extractVideoMetadata } from "@/lib/video-metadata";
 
 const CHUNK_SIZE_BYTES = 8 * 1024 * 1024; // 8 MiB per chunk (S3/R2 safe minimum >= 5 MiB)
 const CHECKPOINT_STORAGE_PREFIX = "nachee-r2-mp-v1:";
@@ -97,6 +98,9 @@ export interface VideoUploadTask {
 	transcodeStrategy: string;
 	errorMessage: string | null;
 	previewUrl: string;
+	posterUrl: string | null;
+	durationMinutes: number | null;
+	startedAtMs: number;
 }
 
 interface MultipartInitResponse {
@@ -148,6 +152,13 @@ function formatEta(remainingBytes: number, bytesPerSec: number): string {
 	return `${mins}m ${rem}s left`;
 }
 
+function formatElapsed(startedAtMs: number, nowMs: number): string {
+	const totalSecs = Math.max(0, Math.floor((nowMs - startedAtMs) / 1000));
+	const mins = Math.floor(totalSecs / 60);
+	const secs = totalSecs % 60;
+	return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
 const PIPELINE_STEPS = [
 	{ key: "upload", label: "Upload to R2" },
 	{ key: "ffprobe", label: "FFprobe Inspect" },
@@ -186,6 +197,7 @@ function getStepState(
 interface ResumableVideoUploaderProps {
 	remainingQuotaBytes: number;
 	lockedBucket?: "private_source" | "public";
+	compact?: boolean;
 	accept?: string;
 	multiple?: boolean;
 	title?: string;
@@ -195,10 +207,17 @@ interface ResumableVideoUploaderProps {
 		previewUrl: string;
 		sizeBytes: number;
 	}) => void;
+	onMetadataExtracted?: (meta: {
+		posterUrl: string | null;
+		durationMinutes: number;
+		durationSeconds: number;
+	}) => void;
 	onVideoReady: (asset: {
 		id: string;
 		filename: string;
 		previewUrl: string;
+		posterUrl: string | null;
+		durationMinutes: number | null;
 		mimeType: string;
 		sizeBytes: number;
 		transcodeJobId: string | null;
@@ -208,11 +227,13 @@ interface ResumableVideoUploaderProps {
 export function ResumableVideoUploader({
 	remainingQuotaBytes,
 	lockedBucket,
+	compact = false,
 	accept = "video/*,image/*",
 	multiple = true,
 	title = "Resumable Video & Media Uploader",
 	subtitle,
 	onUploadStarted,
+	onMetadataExtracted,
 	onVideoReady,
 }: ResumableVideoUploaderProps) {
 	const [bucket, setBucket] = useState<"private_source" | "public">(
@@ -220,9 +241,38 @@ export function ResumableVideoUploader({
 	);
 	const [tasks, setTasks] = useState<VideoUploadTask[]>([]);
 	const [dragActive, setDragActive] = useState(false);
+	const [nowMs, setNowMs] = useState(() => Date.now());
 	const [isOffline, setIsOffline] = useState(
 		typeof navigator !== "undefined" ? !navigator.onLine : false,
 	);
+
+	// 1-second live elapsed timer ONLY while an upload/transcode is actively running
+	const hasActiveTask = tasks.some(
+		(t) =>
+			t.phase === "uploading" ||
+			t.phase === "finalizing" ||
+			t.phase === "ffprobe" ||
+			t.phase === "transcoding",
+	);
+	useEffect(() => {
+		if (!hasActiveTask) return;
+		const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+		return () => window.clearInterval(id);
+	}, [hasActiveTask]);
+
+	// Warn before closing or refreshing the browser tab while chunks are actively transferring
+	const hasTransferringTask = tasks.some(
+		(t) => t.phase === "uploading" || t.phase === "finalizing",
+	);
+	useEffect(() => {
+		if (!hasTransferringTask) return;
+		const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+			e.preventDefault();
+			e.returnValue = "";
+		};
+		window.addEventListener("beforeunload", handleBeforeUnload);
+		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+	}, [hasTransferringTask]);
 
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 	const activeXhrs = useRef<Map<string, XMLHttpRequest>>(new Map());
@@ -273,18 +323,28 @@ export function ResumableVideoUploader({
 					activeXhrs.current.delete(localId);
 					if (xhr.status >= 200 && xhr.status < 300) {
 						const rawEtag =
-							xhr.getResponseHeader("ETag") ??
-							xhr.getResponseHeader("etag") ??
-							`"part-${Date.now()}"`;
+							xhr.getResponseHeader("ETag") ?? xhr.getResponseHeader("etag");
+						if (!rawEtag) {
+							reject(new Error("R2_CORS_ETAG_MISSING"));
+							return;
+						}
 						resolve(rawEtag);
+					} else if (xhr.status === 403) {
+						reject(
+							new Error(
+								"Upload URL expired or R2 rejected the signature (HTTP 403). Click Retry to sign a fresh chunk.",
+							),
+						);
 					} else {
-						reject(new Error(`Chunk upload HTTP ${xhr.status}`));
+						reject(new Error(`Chunk upload failed (HTTP ${xhr.status}).`));
 					}
 				};
 
 				xhr.onerror = () => {
 					activeXhrs.current.delete(localId);
-					reject(new Error("NETWORK_DROP"));
+					reject(
+						new Error(navigator.onLine ? "R2_CORS_OR_NETWORK" : "NETWORK_DROP"),
+					);
 				};
 
 				xhr.onabort = () => {
@@ -369,6 +429,8 @@ export function ResumableVideoUploader({
 					id: finished.assetId ?? finished.localId,
 					filename: finished.fileName,
 					previewUrl: finished.previewUrl,
+					posterUrl: finished.posterUrl,
+					durationMinutes: finished.durationMinutes,
 					mimeType: finished.mimeType,
 					sizeBytes: finished.sizeBytes,
 					transcodeJobId: finished.transcodeJobId,
@@ -539,6 +601,17 @@ export function ResumableVideoUploader({
 							return;
 						}
 
+						if (msg === "R2_CORS_ETAG_MISSING") {
+							updateTask(localId, (t) => ({
+								...t,
+								phase: "failed",
+								speedBytesPerSec: 0,
+								errorMessage:
+									'Cloudflare R2 CORS is missing ExposeHeaders: ["ETag"]. Add ETag to your R2 bucket CORS policy, then click Retry.',
+							}));
+							return;
+						}
+
 						retries += 1;
 						if (retries <= 3 && navigator.onLine) {
 							// Automatic exponential backoff retry for transient network blips
@@ -547,12 +620,15 @@ export function ResumableVideoUploader({
 						}
 
 						// Pause in resumable network_waiting state so user never loses progress
+						const friendlyError =
+							msg === "R2_CORS_OR_NETWORK"
+								? "Upload blocked by network or Cloudflare R2 CORS. Confirm your R2 bucket allows PUT from this origin, then click Resume."
+								: "Network interrupted. Your uploaded chunks are saved — upload will resume automatically when online or click Resume.";
 						updateTask(localId, (t) => ({
 							...t,
 							phase: "network_waiting",
 							speedBytesPerSec: 0,
-							errorMessage:
-								"Network interrupted. Your uploaded chunks are saved — upload will resume automatically when online or click Resume.",
+							errorMessage: friendlyError,
 						}));
 						return;
 					}
@@ -635,10 +711,13 @@ export function ResumableVideoUploader({
 						transcodeStrategy:
 							"Queued on Cloud Run · Click Refresh to check live transcode progress",
 					}));
+					const latest = tasksRef.current.find((t) => t.localId === localId);
 					onVideoReady({
 						id: assetId,
 						filename: current.fileName,
 						previewUrl: current.previewUrl,
+						posterUrl: latest?.posterUrl ?? current.posterUrl,
+						durationMinutes: latest?.durationMinutes ?? current.durationMinutes,
 						mimeType: current.mimeType,
 						sizeBytes: current.sizeBytes,
 						transcodeJobId,
@@ -654,10 +733,14 @@ export function ResumableVideoUploader({
 					transcodeProgress: 100,
 					transcodeStrategy: "Uploaded directly to R2",
 				}));
+				const latestDone = tasksRef.current.find((t) => t.localId === localId);
 				onVideoReady({
 					id: assetId,
 					filename: current.fileName,
 					previewUrl: current.previewUrl,
+					posterUrl: latestDone?.posterUrl ?? current.posterUrl,
+					durationMinutes:
+						latestDone?.durationMinutes ?? current.durationMinutes,
 					mimeType: current.mimeType,
 					sizeBytes: current.sizeBytes,
 					transcodeJobId: null,
@@ -739,7 +822,26 @@ export function ResumableVideoUploader({
 				transcodeStrategy: "Waiting for upload to finish",
 				errorMessage: null,
 				previewUrl,
+				posterUrl: null,
+				durationMinutes: null,
+				startedAtMs: Date.now(),
 			});
+
+			// Auto-extract crisp poster frame & real duration right from the video file
+			if (file.type.startsWith("video/")) {
+				void extractVideoMetadata(file).then((meta) => {
+					updateTask(localId, (t) => ({
+						...t,
+						posterUrl: meta.posterDataUrl,
+						durationMinutes: meta.durationMinutes,
+					}));
+					onMetadataExtracted?.({
+						posterUrl: meta.posterDataUrl,
+						durationMinutes: meta.durationMinutes,
+						durationSeconds: meta.durationSeconds,
+					});
+				});
+			}
 		}
 
 		if (newTasks.length === 0) return;
@@ -813,13 +915,23 @@ export function ResumableVideoUploader({
 	return (
 		<div className="overflow-hidden rounded-2xl border border-border-subtle bg-canvas shadow-sm">
 			{/* Top Studio Uploader Header */}
-			<div className="flex flex-col justify-between gap-4 border-b border-border-subtle bg-editorial/40 p-5 sm:flex-row sm:items-center">
-				<div className="space-y-1">
+			<div
+				className={`flex flex-col justify-between gap-3 border-b border-border-subtle bg-editorial/40 sm:flex-row sm:items-center ${
+					compact ? "px-4 py-3.5" : "p-5"
+				}`}
+			>
+				<div className="space-y-0.5">
 					<div className="flex items-center gap-2">
-						<span className="inline-flex size-8 items-center justify-center rounded-xl bg-purple-deep text-white">
-							<CloudUpload className="size-4" />
+						<span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-purple-deep text-white">
+							<CloudUpload className="size-3.5" />
 						</span>
-						<h2 className="font-heading text-lg font-bold text-ink">{title}</h2>
+						<h2
+							className={`font-heading font-bold text-ink ${
+								compact ? "text-sm" : "text-lg"
+							}`}
+						>
+							{title}
+						</h2>
 					</div>
 					<p className="text-xs text-ink-secondary">
 						{subtitle ?? (
@@ -875,43 +987,48 @@ export function ResumableVideoUploader({
 				</div>
 			)}
 
-			{/* Drag & Drop Zone */}
+			{/* Drag & Drop Zone (hidden in single-file mode while a video is uploading/processing) */}
 			<div className="p-5">
-				<button
-					type="button"
-					onClick={() => fileInputRef.current?.click()}
-					onDragOver={(e) => {
-						e.preventDefault();
-						setDragActive(true);
-					}}
-					onDragLeave={() => setDragActive(false)}
-					onDrop={(e) => {
-						e.preventDefault();
-						setDragActive(false);
-						handleFilesSelected(e.dataTransfer.files);
-					}}
-					className={`group flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-all ${
-						dragActive
-							? "border-purple-deep bg-blush/50"
-							: "border-border-subtle bg-editorial/30 hover:border-purple-brand/60 hover:bg-editorial/60"
-					}`}
-				>
-					<span className="inline-flex size-12 items-center justify-center rounded-2xl bg-canvas text-purple-deep shadow-sm ring-1 ring-border-subtle transition-transform group-hover:scale-105">
-						<Film className="size-6" />
-					</span>
-					<p className="mt-3.5 text-sm font-semibold text-ink">
-						Drop your course video here, or{" "}
-						<span className="text-purple-brand underline underline-offset-2">
-							browse from device
+				{(multiple || tasks.length === 0) && (
+					<button
+						type="button"
+						onClick={() => fileInputRef.current?.click()}
+						onDragOver={(e) => {
+							e.preventDefault();
+							setDragActive(true);
+						}}
+						onDragLeave={() => setDragActive(false)}
+						onDrop={(e) => {
+							e.preventDefault();
+							setDragActive(false);
+							handleFilesSelected(e.dataTransfer.files);
+						}}
+						className={`group flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-all ${
+							dragActive
+								? "border-purple-deep bg-blush/50"
+								: "border-border-subtle bg-editorial/30 hover:border-purple-brand/60 hover:bg-editorial/60"
+						}`}
+					>
+						<span className="inline-flex size-12 items-center justify-center rounded-2xl bg-canvas text-purple-deep shadow-sm ring-1 ring-border-subtle transition-transform group-hover:scale-105">
+							<Film className="size-6" />
 						</span>
-					</p>
-					<p className="mt-1 text-xs text-ink-muted">
-						MP4, MOV, WebM, MKV · Uploads in 8 MiB resumable chunks directly to{" "}
-						<span className="font-mono text-ink-secondary">
-							{bucket === "private_source" ? "nachee-source" : "nachee-public"}
-						</span>
-					</p>
-				</button>
+						<p className="mt-3.5 text-sm font-semibold text-ink">
+							Drop your course video here, or{" "}
+							<span className="text-purple-brand underline underline-offset-2">
+								browse from device
+							</span>
+						</p>
+						<p className="mt-1 text-xs text-ink-muted">
+							MP4, MOV, WebM, MKV · Uploads in 8 MiB resumable chunks directly
+							to{" "}
+							<span className="font-mono text-ink-secondary">
+								{bucket === "private_source"
+									? "nachee-source"
+									: "nachee-public"}
+							</span>
+						</p>
+					</button>
+				)}
 
 				<input
 					ref={fileInputRef}
@@ -927,7 +1044,7 @@ export function ResumableVideoUploader({
 
 				{/* Active & Completed Upload + Transcoding Queue */}
 				{tasks.length > 0 && (
-					<div className="mt-5 space-y-4">
+					<div className={multiple ? "mt-5 space-y-4" : "space-y-4"}>
 						{tasks.map((task) => {
 							const uploadPct = Math.min(
 								100,
@@ -951,24 +1068,39 @@ export function ResumableVideoUploader({
 									{/* Row 1: File Info & Action Controls */}
 									<div className="flex flex-wrap items-start justify-between gap-3">
 										<div className="flex min-w-0 items-center gap-3">
-											<span
-												className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${
-													task.phase === "ready"
-														? "bg-emerald-100 text-emerald-700"
-														: task.phase === "failed" ||
-																task.phase === "network_waiting"
-															? "bg-amber-100 text-amber-800"
-															: "bg-blush text-purple-deep"
-												}`}
-											>
-												{task.phase === "ready" ? (
-													<CheckCircle2 className="size-5" />
-												) : isTranscodingStage ? (
-													<Cpu className="size-5 animate-pulse" />
-												) : (
-													<Film className="size-5" />
-												)}
-											</span>
+											{task.posterUrl ? (
+												<div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-black">
+													<img
+														src={task.posterUrl}
+														alt={task.fileName}
+														className="h-full w-full object-cover"
+													/>
+													{task.durationMinutes !== null && (
+														<span className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
+															{task.durationMinutes}m
+														</span>
+													)}
+												</div>
+											) : (
+												<span
+													className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${
+														task.phase === "ready"
+															? "bg-emerald-100 text-emerald-700"
+															: task.phase === "failed" ||
+																	task.phase === "network_waiting"
+																? "bg-amber-100 text-amber-800"
+																: "bg-blush text-purple-deep"
+													}`}
+												>
+													{task.phase === "ready" ? (
+														<CheckCircle2 className="size-5" />
+													) : isTranscodingStage ? (
+														<Cpu className="size-5 animate-pulse" />
+													) : (
+														<Film className="size-5" />
+													)}
+												</span>
+											)}
 											<div className="min-w-0">
 												<p className="truncate text-sm font-bold text-ink">
 													{task.fileName}
@@ -1058,24 +1190,23 @@ export function ResumableVideoUploader({
 										</div>
 									</div>
 
-									{/* Row 2: Live Progress Bar (Upload % OR Transcode %) */}
+									{/* Row 2: Live Progress Bar (Upload % OR Transcode % + Elapsed Timer + Shimmer) */}
 									<div className="mt-4 space-y-1.5">
-										<div className="flex items-center justify-between text-xs">
+										<div className="flex flex-wrap items-center justify-between gap-2 text-xs">
 											<span className="font-semibold text-ink">
 												{task.phase === "uploading" &&
-													`Uploading to R2… ${uploadPct}%`}
+													`Uploading ${formatBytes(task.sizeBytes)}… ${uploadPct}%`}
 												{task.phase === "paused" &&
 													`Paused at ${uploadPct}% — click Resume anytime`}
 												{task.phase === "network_waiting" &&
 													`Paused (network drop) at ${uploadPct}%`}
 												{task.phase === "finalizing" &&
-													"Finalizing multipart object on R2…"}
+													`Finishing upload & waking encoder… (${formatElapsed(task.startedAtMs, nowMs)})`}
 												{task.phase === "ffprobe" &&
-													`FFprobe Inspection… ${task.transcodeProgress}%`}
+													`Starting 720p HD encoder (~20s) · ${formatElapsed(task.startedAtMs, nowMs)}`}
 												{task.phase === "transcoding" &&
-													`Transcoding 720p HLS… ${task.transcodeProgress}%`}
-												{task.phase === "ready" &&
-													"Complete · Ready for Courses & Lessons"}
+													`Encoding 720p HLS… ${task.transcodeProgress}% · ${formatElapsed(task.startedAtMs, nowMs)}`}
+												{task.phase === "ready" && "Ready for learners"}
 												{task.phase === "failed" &&
 													"Upload or transcode failed"}
 											</span>
@@ -1096,15 +1227,22 @@ export function ResumableVideoUploader({
 														: task.phase === "paused" ||
 																task.phase === "network_waiting"
 															? "bg-amber-500"
-															: isTranscodingStage
-																? "bg-pink-brand"
-																: "bg-purple-deep"
+															: task.phase === "finalizing" ||
+																	task.phase === "ffprobe"
+																? "animate-pulse bg-pink-brand"
+																: isTranscodingStage
+																	? "bg-pink-brand"
+																	: "bg-purple-deep"
 												}`}
 												style={{
 													width: `${
-														isUploadingStage
-															? Math.max(2, uploadPct)
-															: Math.max(5, task.transcodeProgress)
+														task.phase === "finalizing"
+															? 95
+															: isUploadingStage
+																? Math.max(4, uploadPct)
+																: task.phase === "ffprobe"
+																	? Math.max(25, task.transcodeProgress)
+																	: Math.max(8, task.transcodeProgress)
 													}%`,
 												}}
 											/>
